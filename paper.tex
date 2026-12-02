@@ -1,0 +1,1007 @@
+\documentclass[11pt]{article}
+
+% --- Layout & Typography ---
+\usepackage[margin=0.95in,headheight=23pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem,graphicx}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric}
+
+% --- Palette (matches figures/) ---
+\definecolor{Navy}{HTML}{1B365D}
+\definecolor{Teal}{HTML}{00798C}
+\definecolor{Terra}{HTML}{C84B31}
+\definecolor{Gold}{HTML}{B8860B}
+\definecolor{Slate}{HTML}{4A5568}
+\definecolor{SoftBg}{HTML}{F7FAFC}
+\definecolor{WarnBg}{HTML}{FFFBEB}
+\definecolor{ProofTint}{HTML}{F4F7F9}
+
+% --- Hyperref ---
+\usepackage[
+  colorlinks=true,
+  linkcolor=Navy,
+  citecolor=Teal,
+  urlcolor=Navy,
+  pdfauthor={Nima Sahraneshinsamani},
+  pdftitle={The Precision Complexity of Conjugate Gradient (IE-20)}
+]{hyperref}
+
+% --- Section & Header Polish ---
+\titleformat{\section}{\large\bfseries\color{Navy}}{\thesection.}{0.55em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{Navy!85!black}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.35em}{0.55em}
+\titlespacing*{\subsection}{0pt}{1.05em}{0.4em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{Navy!30}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\small\color{Slate}\textit{N. Sahraneshinsamani}}
+\fancyhead[R]{\small\color{Slate}\textit{Precision Complexity of Conjugate Gradient (IE-20)}}
+\fancyfoot[C]{\small\color{Slate}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\color{Slate}\thepage}}
+
+% --- Theorems & Callout Boxes ---
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newtcolorbox{statusbox}{
+  enhanced,
+  colback=WarnBg,
+  colframe=Gold!80!black,
+  boxrule=0.6pt,
+  leftrule=3.2pt,
+  arc=2pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fontupper=\small
+}
+
+\newtcolorbox{intuitionbox}{
+  enhanced,
+  colback=ProofTint,
+  colframe=Teal!65!black,
+  boxrule=0pt,
+  leftrule=2.5pt,
+  arc=1pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt,
+  before skip=6pt, after skip=6pt,
+  fontupper=\small\color{black!85}
+}
+
+\newtcolorbox{thmhighlight}{
+  enhanced,
+  breakable,
+  colback=SoftBg,
+  colframe=Navy!75!black,
+  boxrule=0.6pt,
+  leftrule=3pt,
+  arc=2pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  before skip=8pt, after skip=8pt
+}
+
+% --- Macros ---
+\newcommand{\fl}{\operatorname{fl}}
+\newcommand{\PCG}{P_{\mathrm{CG}}}
+\newcommand{\spanof}{\operatorname{span}}
+\newcommand{\R}{\mathbb{R}}
+
+% ==============================================================================
+\title{\vspace{-1.2em}\textbf{\color{Navy}The Precision Complexity of Conjugate Gradient:}\\
+\large Self-Contained $\Theta$-Classification Outside the $45\times$ Horizon Cliff for IE-20}
+\author{Nima Sahraneshinsamani\thanks{Research exploration, symbolic verification, and adversarial proof auditing were carried out with AI assistance; every algebraic identity and numerical witness is independently verified by the zero-float exact rational suite \texttt{run\_all.py}.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{statusbox}
+\textbf{Completion status (\texttt{Partially resolved}).} This manuscript supplies complete, self-contained proofs (paired with exact rational checks in \texttt{run\_all.py} and reproducible figures via \texttt{generate\_figures.py}) pinning down the worst-case mantissa bit precision $\PCG(n, K, \varepsilon)$ of IE-20 up to universal multiplicative constants across \emph{both} half-spaces separated by the critical horizon
+\[
+m_*(K, \varepsilon) := \min\!\left\{\sqrt{K}\ln\!\left(2 + \frac{1}{\varepsilon K^{3/4}}\right),\; \varepsilon^{-2/3}\right\}:
+\]
+\begin{itemize}[leftmargin=1.4em, itemsep=1.5pt, topsep=2pt]
+\item \textbf{Large-$n$ plain ($n \ge 3\,m_*$, Theorem~F++):} $\PCG(n, K, \varepsilon) = \Theta(\log_2(nK/\varepsilon))$, proved from elementary linear algebra with zero external backward-error black boxes.
+\item \textbf{Small-$n$ mountain ($2 \le n \le \frac{1}{15}\,m_*$, Theorems~B+ \& H.1+--H.2+):} exact matching $\Theta$-order (extending $\Omega(n)$ up to $n \le \frac{1}{10}\varepsilon^{-2/3}$ when $K \ge 6 n^2$), plus full resolution of Holden's boundary regimes ($n=1$, $K \le 2$, or $\varepsilon \ge M(K)$) and the benchmark slice $\PCG(n, n^2, n^{-2}) = \Theta(n\log_2\log_2(n+2))$ for all $n \ge 2$.
+\item \textbf{Sole surviving open region:} the narrow $45\times$ phase-transition cliff $\frac{1}{15}\,m_*(K,\varepsilon) < n < 3\,m_*(K,\varepsilon)$ ($30\times$ for $K \ge 6 n^2$), whose exact-arithmetic obstructions around $n_{\mathrm{crit}}(K,\varepsilon)$ are isolated in Section~\ref{sec:frontier}.
+\end{itemize}
+\end{statusbox}
+
+\begin{abstract}
+We determine, up to universal multiplicative constants, the worst-case mantissa bit precision $\PCG(n, K, \varepsilon)$ required by unpreconditioned Hestenes--Stiefel Conjugate Gradient (CG) with $x_0 = 0$, recursive residuals, and no restarts or reorthogonalization to attain normwise backward error $\eta(x_j; A, b) := \|b - A x_j\|_2 / (\|A\|_2 \|x_j\|_2 + \|b\|_2) \le \varepsilon$ within $n$ steps outside a single constant-factor phase-transition strip around $m_*(K,\varepsilon)$. On the large-$n$ plain $n \ge 3\,m_*(K,\varepsilon)$ (or standalone $n \ge 5\sqrt{K}\ln(2 + \varepsilon^{-1}K^{-3/4})$ or $n \ge 3\,\varepsilon^{-2/3}$), we prove $\PCG = \Theta(\log_2(nK/\varepsilon))$ directly by pairing unit-norm rescaling, exact residual-norm matching $J_N = L_N D_N L_N^T$, a self-contained Paige containment proof, parity-free reciprocal polynomials $\pi_\Lambda$, and the half-size Toda--Lax commutator identity $W^+ P = P W^+ P$ (\textbf{Theorem~F++}). Below the horizon ($2 \le n \le \frac{1}{15}\,m_*(K,\varepsilon)$, $K > 2$, $\varepsilon < 2M(K)$), a normalized Paige recursion with scalar $\ell_{1/3}$ Hardy--dyadic summation and filtered-Chebyshev spectral counting (\textbf{Theorem~B+}) meets a $Q$-projected two-outlier adversary $Q((M_{n-1}+\mu I_{n-1})\oplus [T] \oplus [T'])$ down to $T=6$ with Hestenes--Stiefel monotonicity (\textbf{Theorems~H.1+--H.2+}):
+\[
+\PCG(n, K, \varepsilon) = \Theta\!\left(\log_2\frac{nK}{\varepsilon} + n \log_2\!\left(2 + \min\!\left\{\frac{1}{n^{3/2}\varepsilon},\; \frac{K}{n^2}\ln^2\!\left(3 + \frac{\sqrt{n}}{\varepsilon K}\right)\right\}\right)\right),
+\]
+resolving $\PCG(n, n^2, n^{-2}) = \Theta(n\log_2\log_2(n+2))$ for all $n \ge 2$. Inside the $45\times$ cliff, we disprove additive iterate-norm stability via a 3-scale ghost counterexample while establishing an exact unrolled $x$-norm law and isolating the remaining $n_{\mathrm{crit}}(K,\varepsilon)$ obstructions.
+\end{abstract}
+
+\tableofcontents
+
+% ==============================================================================
+\section{The Precision Landscape of Conjugate Gradient}
+\label{sec:intro}
+
+Exact arithmetic famously promises that Conjugate Gradient terminates in at most $n$ steps---a contract floating-point arithmetic signs with its fingers crossed behind its back. Once finite-precision rounding perturbs three-term recurrence orthogonality, that finite-termination shield can shatter or survive depending delicately on dimension $n$, condition number $K$, and target backward error $\varepsilon$. In this opening section we formalize the IE-20 precision model, gather our core notation, state the global $\Theta$-classification theorem, and map out the three-dimensional parameter terrain visually.
+
+\subsection{Problem Formulation and Quick-Reference Notation}
+
+We adopt the exact IE-20 specification~\cite{ie20,holden2026}. Let $n \ge 1$, $K \ge 1$, and $0 < \varepsilon < 1/2$. At mantissa precision $p \ge 2$ (unit roundoff $u := 2^{-p}$), problem instances are real symmetric positive definite (SPD) matrices $A \in \R^{n\times n}$ with $\kappa_2(A) := \|A\|_2 \|A^{-1}\|_2 \le K$ and right-hand sides $b \in \R^n \setminus \{0\}$ whose stored entries are exact in $p$ binary significant bits with unbounded exponents. Arithmetic obeys the scalar relative-error envelope
+\[
+\fl(a \circ c) = (a \circ c)(1 + \delta), \qquad |\delta| \le u = 2^{-p}, \quad \circ \in \{+, -, \times, /\},
+\]
+with no underflow or overflow, separate rounding for multiplications and additions, left-to-right summation from zero for dot products and matrix-vector rows (including zero terms), exact copies/sign flips/comparisons, and independently chosen $\delta$. Starting from $x_0 = 0$, $r_0 = p_0 = b$, and $\hat{\rho}_0 = \fl(r_0^T r_0)$, unpreconditioned Hestenes--Stiefel CG performs for $j = 0, \dots, n - 1$:
+\begin{align*}
+w_j &= \fl(A p_j), & \hat{d}_j &= \fl(p_j^T w_j), & \hat{\alpha}_j &= \fl(\hat{\rho}_j / \hat{d}_j), \\
+x_{j+1} &= \fl(x_j + \hat{\alpha}_j p_j), & r_{j+1} &= \fl(r_j - \hat{\alpha}_j w_j), \\
+\hat{\rho}_{j+1} &= \fl(r_{j+1}^T r_{j+1}), & \hat{\beta}_j &= \fl(\hat{\rho}_{j+1} / \hat{\rho}_j), & p_{j+1} &= \fl(r_{j+1} + \hat{\beta}_j p_j),
+\end{align*}
+halting immediately upon $r_j = 0$ or before a zero denominator ($\hat{d}_j = 0$ or $\hat{\rho}_j = 0$). A run succeeds if at least one computed iterate $x_j$ ($0 \le j \le n$) achieves normwise backward error
+\[
+\eta(x_j; A, b) := \frac{\|b - A x_j\|_2}{\|A\|_2 \|x_j\|_2 + \|b\|_2} \le \varepsilon.
+\]
+The precision complexity $\PCG(n, K, \varepsilon)$ is the minimal integer $p_{\min} \ge 2$ guaranteeing success across all $p \ge p_{\min}$, all $p$-bit representable SPD inputs with $\kappa_2(A) \le K$, and all admissible rounding schedules. To avoid backward page-flipping during proofs, Table~\ref{tab:notation} collects the key thresholds and quantities used repeatedly in Sections~\ref{sec:Fpp}--\ref{sec:frontier}.
+
+\begin{table}[ht]
+\centering
+\caption{Quick-reference summary of global parameters and section-level proof quantities.}
+\label{tab:notation}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{6.2cm} >{\raggedright\arraybackslash}p{6.1cm} @{}}
+\toprule
+Symbol & Definition & Role / Where used \\
+\midrule
+$M(K)$ & $(K-1)/\sqrt{8K(K+1)}$ & Holden's high-$\varepsilon$ threshold (Sec.~\ref{sec:intro}) \\
+$m_*(K,\varepsilon)$ & $\min\{\sqrt{K}\ln(2 + \varepsilon^{-1}K^{-3/4}),\, \varepsilon^{-2/3}\}$ & Global horizon separating plain vs.\ mountain \\
+$U_{\mathrm{term}}$ & $\min\!\bigl\{\frac{1}{n^{3/2}\varepsilon},\; \frac{K}{n^2}\ln^2(3 + \frac{\sqrt{n}}{\varepsilon K})\bigr\}$ & Exponential bit-amplification factor for small $n$ \\
+$J_N = L_N D_N L_N^T$ & Exact tridiagonal Jacobi matching $\|r_k\|_2$ & Bridge between noisy CG and exact CG (Secs.~\ref{sec:Fpp}--\ref{sec:Bplus}) \\
+$\epsilon_{\mathrm{loc}},\, \Delta$ & $\max_i(\|f_i\|_2 + |D_i|)$,\; $10(N^2\epsilon_{\mathrm{loc}})^{1/3}$ & Local defect and Paige spectral overshoot (Sec.~\ref{sec:Fpp}) \\
+$W^+ P = P W^+ P$ & $W^+ := [M_N^+, \widetilde{X}_N]$, $P = \operatorname{diag}(1,\dots,1,0)$ & Half-size Toda--Lax quadratic transfer (Sec.~\ref{sec:Fpp}) \\
+$\hat{E}_j,\, \delta_*$ & Normalized orthogonality loss,\; $(10^5 n^2 K^2)^{-1}$ & Controlled ghost growth in small-$n$ bootstrap (Sec.~\ref{sec:Bplus}) \\
+$H,\, D_s,\, g(y)$ & $(M_s{+}\mu I_s)\oplus[T]\oplus[T']$,\; $\det(M_s{+}\mu I_s)$ & Two-outlier projection and path growth factor (Sec.~\ref{sec:Hplus}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Global Classification, Phase Geometry, and Benchmark Corollary}
+
+Roughly speaking, bit complexity splits across the horizon $n \approx m_*(K,\varepsilon)$ into two sharply contrasting worlds. When $n \ge 3\,m_*(K,\varepsilon)$, Chebyshev or reciprocal filters of degree $< n$ converge fast enough that CG needs only logarithmic guard digits $\Theta(\log_2(nK/\varepsilon))$. Below $n \le \frac{1}{15}\,m_*(K,\varepsilon)$, CG cannot converge cleanly without spending every one of its $n$ degrees of freedom; finite-precision rounding corrupts the remaining polynomial roots unless $p$ grows linearly in $n$ as $\Theta(n\log_2(2 + U_{\mathrm{term}}))$.
+
+\begin{thmhighlight}
+\begin{theorem}[Global $\Theta$-Classification Outside the $45\times$ Horizon Cliff]
+\label{thm:global}
+For all integers $n \ge 1$, real $K \ge 1$, and $0 < \varepsilon < 1/2$:
+\begin{enumerate}[leftmargin=1.5em, itemsep=3pt]
+\item \textbf{Boundary regimes ($n = 1$, $1 \le K \le 2$, or $n \ge 2, \varepsilon \ge M(K)$):} At $n = 1$, $\PCG(1, K, \varepsilon)$ is given exactly by Holden~\cite{holden2026} (Thm.~2.1) and equals $\Theta(\log_2(1/\varepsilon))$. For $n \ge 2$ with either $1 \le K \le 2$ or $\varepsilon \ge M(K)$, Holden~\cite{holden2026} (Thms.~3.1--3.2 and Cors.~8.1--8.2, since $K > 2$ and $\varepsilon \ge M(K) > M(2) = \frac{1}{4\sqrt{3}} > 0.144$) gives uniformly
+\[
+\PCG(n, K, \varepsilon) = \Theta\!\left(\log_2\frac{nK}{\varepsilon}\right).
+\]
+\item \textbf{Large-$n$ plain ($n \ge 3\,m_*(K, \varepsilon)$, Theorem~F++):} Whenever $n \ge 2$ and either $n \ge 3\,m_*(K, \varepsilon)$ or one of the standalone branch thresholds $n \ge 5\sqrt{K}\ln(2 + \varepsilon^{-1}K^{-3/4})$ or $n \ge 3\,\varepsilon^{-2/3}$ holds,
+\[
+\PCG(n, K, \varepsilon) = \Theta\!\left(\log_2\frac{nK}{\varepsilon}\right).
+\]
+\item \textbf{Universal small-$n$ and cliff upper bound ($2 \le n < 3\,m_*(K, \varepsilon)$, Theorem~B+):} There exists a universal constant $C > 0$ such that for all $K > 2$ and $0 < \varepsilon < 2M(K)$ with $2 \le n < 3\,m_*(K, \varepsilon)$,
+\begin{align*}
+\PCG(n, K, \varepsilon) &\le C\left(\log_2\frac{nK}{\varepsilon} + n\log_2(2 + U_{\mathrm{term}})\right), \\
+U_{\mathrm{term}} &:= \min\!\left\{\frac{1}{n^{3/2}\varepsilon},\; \frac{K}{n^2}\ln^2\!\left(3 + \frac{\sqrt{n}}{\varepsilon K}\right)\right\}.
+\end{align*}
+\item \textbf{Complete small-$n$ mountain ($2 \le n \le \frac{1}{15}\,m_*(K, \varepsilon)$, Theorems~H.1+--H.2+):} For all $K > 2$ and $0 < \varepsilon < 2M(K)$ with $2 \le n \le \frac{1}{15}\,m_*(K, \varepsilon)$, Theorem~B+ is tight up to universal multiplicative constants:
+\[
+\PCG(n, K, \varepsilon) = \Theta\!\left(\log_2\frac{nK}{\varepsilon} + n\log_2(2 + U_{\mathrm{term}})\right).
+\]
+Moreover, on the large-$K$ slice $K \ge 6 n^2$, $\PCG(n, K, \varepsilon) = \Theta(\log_2(nK/\varepsilon) + n)$ persists up to $n \le \frac{1}{10}\,\varepsilon^{-2/3}$ (indeed $n \le 0.104\,\varepsilon^{-2/3}$ for $n \ge 1000$).
+\end{enumerate}
+\end{theorem}
+\end{thmhighlight}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_3d_phase_space.pdf}
+\caption{\textbf{3D geometry of the horizon cliff.} \emph{(a)} In $(\log_{10}K, \log_{10}(1/\varepsilon), \log_{10} n)$ coordinates, the upper roof $n = 3\,m_*(K,\varepsilon)$ (teal, proved by Theorem~F++) and parallel floor $n = \frac{1}{15}\,m_*(K,\varepsilon)$ (terracotta, matched by Theorems~B+ and H.1+--H.2+) sandwich the thin $45\times$ open transition cliff, creased where $\sqrt{K}\ln(2+\varepsilon^{-1}K^{-3/4}) = \varepsilon^{-2/3}$. Notice the gold 1D benchmark curve $(K=n^2, \varepsilon=n^{-2})$ enters the cliff as $n$ grows; Corollary~\ref{cor:benchmark} resolves it directly. \emph{(b)} Cross-sectional phase slice at $n = 10^4$, showing the hatched $45\times$ cliff and the extended $K \ge 6n^2, n \le 0.1\,\varepsilon^{-2/3}$ slice.}
+\label{fig:phase3d}
+\end{figure}
+
+Figures~\ref{fig:phase3d} and~\ref{fig:surface3d} let one see why both the $45\times$ strip is structurally so thin and why precision jumps so violently across it. In $(\log_{10} K, \log_{10}(1/\varepsilon))$ at fixed $n = 10^4$ (Figure~\ref{fig:surface3d}), $\PCG$ sits on a flat logarithmic plain across most of the plane before climbing the steep $\Theta(n\log_2(2 + U_{\mathrm{term}}))$ plateau. Table~\ref{tab:phase} summarizes every regime and its exact $\Theta$-status.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/fig2_3d_precision_surface.pdf}
+\caption{\textbf{Theoretical bit-precision terrain at $n = 10^4$.} Above $n = 3\,m_*$, precision stays on the $\Theta(\log_2(nK/\varepsilon))$ plain (teal); below $n = \frac{1}{15}\,m_*$, it climbs onto the $n\log_2(2+U_{\mathrm{term}})$ plateau (terracotta). Across the amber cliff band, Theorem~B+ supplies the upper envelope while the exact slope depends on delicate frontier physics (Section~\ref{sec:frontier}).}
+\label{fig:surface3d}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Global 3D phase diagram of $\PCG(n, K, \varepsilon)$ ($m_*(K,\varepsilon) := \min\{\sqrt{K}\ln(2 + \varepsilon^{-1}K^{-3/4}),\, \varepsilon^{-2/3}\}$).}
+\label{tab:phase}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}p{4.1cm}p{7.1cm}p{3.9cm}@{}}
+\toprule
+Regime & Complexity $\PCG(n, K, \varepsilon)$ & Reference / Status \\
+\midrule
+$n = 1$, $K \le 2$, or $n \ge 2, \varepsilon \ge M(K)$ & Exact scalar / $\Theta(\log_2(nK/\varepsilon))$ & Tight ($\Theta$, Holden~\cite{holden2026}) \\
+$n \ge 3\,m_*(K, \varepsilon)$ & $\Theta(\log_2(nK/\varepsilon))$ & Tight ($\Theta$, Sec.~\ref{sec:Fpp}) \\
+$2 \le n \le \frac{1}{15}\,m_*(K, \varepsilon)$,\newline $K > 2,\; \varepsilon < 2M(K)$ & $\Theta\!\left(\log_2\frac{nK}{\varepsilon} + n\log_2(2 + U_{\mathrm{term}})\right)$,\newline {\scriptsize $U_{\mathrm{term}} = \min\{\frac{1}{n^{3/2}\varepsilon},\, \frac{K}{n^2}\ln^2(3 + \frac{\sqrt{n}}{\varepsilon K})\}$} & Tight ($\Theta$, Secs.~\ref{sec:Bplus}--\ref{sec:Hplus}) \\
+$K \ge 6 n^2,\; n \le \frac{1}{10}\,\varepsilon^{-2/3}$ & $\Theta(\log_2(nK/\varepsilon) + n)$ & Tight ($\Theta$, Sec.~\ref{sec:Hplus}) \\
+$K = n^2,\; \varepsilon = n^{-2}$ ($n \ge 2$) & $\Theta(n\log_2\log_2(n+2))$ & Tight ($\Theta$, Cor.~\ref{cor:benchmark}) \\
+$\frac{1}{15}\,m_*(K, \varepsilon) < n < 3\,m_*$,\newline $K > 2,\; \varepsilon < M(K)$ & Transition cliff ($45\times$; $30\times$ at $K \ge 6 n^2$); upper bound by Thm.~B+ & Sole open cliff (Sec.~\ref{sec:frontier}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{corollary}[Resolution of the $K = n^2, \varepsilon = n^{-2}$ Benchmark]
+\label{cor:benchmark}
+For every integer $n \ge 2$,
+\[
+\PCG(n, n^2, n^{-2}) = \Theta\bigl(n \log_2\log_2(n + 2)\bigr).
+\]
+\end{corollary}
+\begin{proof}
+At $K = n^2$ and $\varepsilon = n^{-2}$, we have $m_*(n^2, n^{-2}) = \min\{n\ln(2 + \sqrt{n}),\, n^{4/3}\} \ge n\ln(2 + \sqrt{2}) > n/3$, placing $(n, n^2, n^{-2})$ inside $2 \le n < 3\,m_*(n^2, n^{-2})$ for every $n \ge 2$ (and in fact inside the cliff once $\ln(2+\sqrt{n}) < 15$, as seen at $n=10^4$ in Figure~\ref{fig:phase3d}(b)). For the \emph{upper bound}, since $\frac{\sqrt{n}}{\varepsilon K} = \sqrt{n}$, we have $U_{\mathrm{term}} = \min\{\sqrt{n},\, \ln^2(3 + \sqrt{n})\} \le \ln^2(3 + \sqrt{n})$, so Theorem~\ref{thm:global}(3) (Theorem~B+) yields $\PCG(n, n^2, n^{-2}) = O(\log_2(n^5) + n\log_2\log_2(n+2)) = O(n\log_2\log_2(n+2))$.
+
+For the \emph{lower bound}, notice first that for finite $2 \le n < 2 \times 10^6$, $\PCG \ge 2 = \Omega(n\log_2\log_2(n+2))$ with a universal constant. Whenever $n \ge 2 \times 10^6$, $0.04(\ln n)^2 > 8$, so we may invoke Theorem~\ref{thm:H1p} directly with
+\[
+T := 2^{\lfloor \log_2(0.04(\ln n)^2)\rfloor} \in \bigl[0.02(\ln n)^2,\; 0.04(\ln n)^2\bigr]
+\]
+and the unique 4-bit dyadic shift $\mu = (1 + k/8)2^{-q} \in [T/n^2,\, \frac{9T}{8 n^2}) \subset (0, 2^{-6}]$. Then $\kappa_2(A) \le T/\mu \le n^2 = K$, $s\sqrt{\mu} < 0.213\ln n$, $D_s \le e^{s\sqrt{\mu}} \le n^{0.213}$, $T^{1/4} < \sqrt{0.2\ln n}$, and
+\[
+\frac{c_1}{T D_s \mu^{-3/4}} \ge \frac{1/8}{T^{1/4} n^{1.5} D_s} \ge \frac{1/8}{\sqrt{0.2\ln n}\, n^{1.713}} > n^{-2} = \varepsilon,
+\]
+forcing $\PCG(n, n^2, n^{-2}) > \lfloor a_T s \rfloor = \Omega(n\log_2 T) = \Omega(n\log_2\log_2(n+2))$.
+\end{proof}
+
+\noindent For readers tempted to treat $\log_2\log_2(n+2)$ as a steep asymptotic penalty, note that it exceeds $5$ only once $n > 2^{32} \approx 4.3 \times 10^9$---an asymptotic factor that takes four billion dimensions merely to reach five!
+
+\paragraph{Relation to recent IE-20 literature.}
+Holden~\cite{holden2026} established the exact scalar threshold at $n=1$, the boundary regimes $1 \le K \le 2$ and $\varepsilon \ge M(K)$, and the baseline lower bound $\log_2(nK/\varepsilon) - 5$, while leaving the benchmark slice $K = n^2, \varepsilon = n^{-2}$ and the three-parameter $\Theta$-classification open. More recently, Sinha~\cite{sinha2026} (§5.2, recorded in the OpenProblemsInNLA catalog in November 2026) proved an independent dense sufficient precision bound of order $O(n^3\log(2 + n\kappa_2(A)/\varepsilon))$ together with an explicit 2D round-to-nearest zero-denominator witness at $\kappa_2(A) \approx 1/u$. Theorem~\ref{thm:global} sharpens the sufficient precision from $O(n^3\log(nK/\varepsilon))$ down to $\Theta(\log_2(nK/\varepsilon))$ across the entire large-$n$ plain ($n \ge 3\,m_*$) and to tight $\Theta(\log_2(nK/\varepsilon) + n\log_2(2 + U_{\mathrm{term}}))$ across the entire small-$n$ mountain ($2 \le n \le \frac{1}{15}\,m_*$), settling $K = n^2, \varepsilon = n^{-2}$ for all $n \ge 2$.
+
+\subsection{How to Read the Rest of the Paper}
+
+The next four sections march cleanly across the landscape in Figure~\ref{fig:phase3d}. Section~\ref{sec:Fpp} proves Theorem~F++ on the large-$n$ plain ($n \ge 3\,m_*$) completely from first principles. Section~\ref{sec:Bplus} establishes the global upper bound Theorem~B+ by taming spectral ghosts with normalized recurrences, $\ell_{1/3}$ scalar summation, and filtered-Chebyshev eigenvalue counting. Section~\ref{sec:Hplus} proves the matching small-$n$ lower bounds via a projected two-outlier construction. Finally, Section~\ref{sec:frontier} zooms into the $45\times$ transition cliff around $n_{\mathrm{crit}}$, and Section~\ref{sec:checks} indexes the zero-float verification suite.
+
+% ==============================================================================
+\section{The Large-\texorpdfstring{$n$}{n} Plain: Self-Contained Proof of Theorem~F++}
+\label{sec:Fpp}
+
+Assume throughout this section that $K \ge 2$, $n \ge 2$, and $0 < \varepsilon < 1/2$. Holden~\cite{holden2026} (Thms.~3.1--3.2) already supplies the logarithmic lower bound $\PCG(n, K, \varepsilon) \ge \log_2(nK/\varepsilon) - 5$. Our goal is to prove the matching upper bound $\PCG(n, K, \varepsilon) \le \lceil 80\log_2(nK/\varepsilon) + 50\rceil$ whenever $n \ge 3\,m_*(K,\varepsilon)$, or standalone $n \ge 5\sqrt{K}\ln(2 + \varepsilon^{-1}K^{-3/4})$, or standalone $n \ge 3\,\varepsilon^{-2/3}$. Rather than invoking external backward-error black boxes (Paige, Greenbaum, or Chen), we construct a direct ``Two-World Bridge'' (Figure~\ref{fig:bridge}) transferring exact Jacobi polynomial minimization directly onto finite-precision iterates at size $N = n$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  world/.style={draw=Navy, thick, rounded corners=3pt, fill=SoftBg, text width=4.75cm, minimum height=1.55cm, align=center, font=\small},
+  bridge/.style={draw=Teal!85!black, thick, rounded corners=2pt, fill=ProofTint, text width=4.5cm, align=center, font=\footnotesize, inner sep=4.5pt},
+  poly/.style={draw=Terra!85!black, thick, rounded corners=2pt, fill=WarnBg, text width=13.5cm, align=center, font=\footnotesize, inner sep=6pt}
+]
+  \node[world] (fin) at (-4.7, 0) {\textbf{Finite-Precision CG on $(A,b)$}\\[1pt]
+    {\footnotesize $\|A\|_2 = 1,\; \sigma(A) \subseteq [1/K, 1]$}\\
+    {\footnotesize Lost orthogonality: $\|M_N\|_2 \gg 1$}};
+
+  \node[world] (ex) at (4.7, 0) {\textbf{Exact CG on $(J_N, s_0 e_0)$}\\[1pt]
+    {\footnotesize $J_N = L_N D_N L_N^T \succ 0$ (size $N = n$)}\\
+    {\footnotesize Matches $s_k = \|\tilde{r}_k\|_2$ identically}};
+
+  \node[bridge] (topb) at (0, 1.55)
+    {\textbf{Lemmas F+.1 \& F+.2b}\\ Exact matching \& Paige $\sigma(J_N)$};
+
+  \node[bridge] (botb) at (0, -1.55)
+    {\textbf{Lemma F+.4+ ($W^+P = P W^+ P$)}\\ Degree-$(N{-}1)$ moment transfer};
+
+  \draw[->, very thick, Navy] (fin.north) |- (topb.west);
+  \draw[->, very thick, Navy] (topb.east) -| (ex.north);
+
+  \draw[->, very thick, Teal!85!black] (ex.230) |- (botb.east);
+  \draw[->, very thick, Teal!85!black] (botb.west) -| (fin.310);
+
+  \node[poly] (branches) at (0, -3.45)
+    {\textbf{Step-Zero Contradiction via Exact Polynomials on $\sigma(J_N) \subseteq [1/K - n\Delta,\, 1 + n\Delta]$}\\[2pt]
+     \emph{Branch 1 ($n \ge 3\sqrt{K}\ln(\dots)$):} $p_* = q_{j_1} C_{j_2}$ $\longrightarrow$ smoothed $y_j$ (\textbf{Lemma~F+.3})\\
+     \emph{Branch 2 ($n \ge 3\,\varepsilon^{-2/3}$):} parity-free reciprocal $\pi_\Lambda$ $\longrightarrow$ $\|z_J\|_2$ norm contradiction};
+
+  \draw[->, thick, Slate] (fin.220) -- (fin.220 |- branches.north);
+  \draw[->, thick, Slate] (ex.320) -- (ex.320 |- branches.north);
+\end{tikzpicture}
+\caption{\textbf{The Two-World Bridge of Theorem~F++.} Instead of forcing Gram-matrix orthogonality $M_N = V_N^T V_N - I_N \approx 0$ directly, we pass polynomial moments through the commutator identity $W^+ P = P W^+ P$ right up to degree $N - 1 = n - 1$, then drop back into the computed trajectory.}
+\label{fig:bridge}
+\end{figure}
+
+\subsection{Unit-Norm Rescaling and Scalar Error Envelope}
+
+A quick scaling symmetry removes arbitrary overall norms from $(A_{\mathrm{in}}, b_{\mathrm{in}})$, leaving a clean local rounding calculus. For any $p$-bit representable SPD input $(A_{\mathrm{in}}, b_{\mathrm{in}})$ with $\kappa_2(A_{\mathrm{in}}) \le K$ and $b_{\mathrm{in}} \neq 0$, put $\sigma_A := \|A_{\mathrm{in}}\|_2 > 0$, $\sigma_b := \|b_{\mathrm{in}}\|_2 > 0$, $A := \sigma_A^{-1} A_{\mathrm{in}}$, and $b := \sigma_b^{-1} b_{\mathrm{in}}$. Because IEEE exponents are unbounded, the exact same sequence of relative rounding errors $\delta$ transforms iterates equivariantly:
+\[
+x_i = \sigma_A \sigma_b^{-1} x_i^{\mathrm{in}}, \qquad r_i = \sigma_b^{-1} r_i^{\mathrm{in}}, \qquad \hat{\alpha}_i = \sigma_A \hat{\alpha}_i^{\mathrm{in}}, \qquad \hat{\beta}_i = \hat{\beta}_i^{\mathrm{in}}.
+\]
+Breakdowns and $\eta(x_i; A, b) = \eta(x_i^{\mathrm{in}}; A_{\mathrm{in}}, b_{\mathrm{in}})$ are untouched, while $\|A\|_2 = 1$, $\sigma(A) \subseteq [\frac{1}{K}, 1]$, $\|b\|_2 = 1$, and $x_* := A^{-1} b$ obeys $1 \le \|x_*\|_2 \le K$.
+
+Assume $16 n^{3/2} K u \le \frac{1}{8}$ (hence $\gamma_n := \frac{nu}{1 - nu} \le 2nu \le \frac{1}{128}$ and $24 n^{3/2} u \le \frac{1}{4}$). Since $\||A|\|_2 \le \|A\|_F \le \sqrt{n}\|A\|_2 = \sqrt{n}$ and $\|p_i\|_2^2 \le K(p_i^T A p_i)$, each CG iteration $i$ prior to breakdown ($s_i := \|r_i\|_2 > 0$, $\rho_i := s_i^2$) obeys the step-wise perturbation envelope:
+\begin{align}
+w_i &= \fl(A p_i) = A p_i + e_i^w, & \|e_i^w\|_2 &\le 2 n^{3/2} u \|p_i\|_2, \label{eq:loc_w}\\
+\hat{\rho}_i &= \fl(r_i^T r_i) = \rho_i(1 + \delta_i^\rho), & |\delta_i^\rho| &\le 2 n u, \label{eq:loc_rho}\\
+\hat{d}_i &= \fl(p_i^T w_i) = (p_i^T A p_i)(1 + \delta_i^\gamma), & |\delta_i^\gamma| &\le 5 n^{3/2} K u \le \tfrac{1}{8}, \label{eq:loc_d}\\
+\hat{\alpha}_i &= \fl(\hat{\rho}_i / \hat{d}_i) = \frac{\rho_i}{p_i^T A p_i}(1 + \delta_i^\alpha), & |\delta_i^\alpha| &\le 16 n^{3/2} K u, \label{eq:loc_alpha}\\
+x_{i+1} &= \fl(x_i + \hat{\alpha}_i p_i) = x_i + \hat{\alpha}_i p_i + e_i^x, & \|e_i^x\|_2 &\le 3 u(\|x_i\|_2 + \hat{\alpha}_i\|p_i\|_2), \label{eq:loc_x}\\
+r_{i+1} &= \fl(r_i - \hat{\alpha}_i w_i) = r_i - \hat{\alpha}_i A p_i + e_i^r, & \|e_i^r\|_2 &\le 3 n^{3/2} u(s_i + \hat{\alpha}_i\|p_i\|_2), \label{eq:loc_r}\\
+\hat{\beta}_{i-1} &= \fl(\hat{\rho}_i / \hat{\rho}_{i-1}) = \frac{\rho_i}{\rho_{i-1}}(1 + \delta_i^\beta), & |\delta_i^\beta| &\le 6 n u \quad (i \ge 1), \label{eq:loc_beta}\\
+p_i &= \fl(r_i + \hat{\beta}_{i-1} p_{i-1}) = r_i + \hat{\beta}_{i-1} p_{i-1} + e_{i-1}^p, & \|e_{i-1}^p\|_2 &\le u s_i + 3 u \hat{\beta}_{i-1} \|p_{i-1}\|_2 \quad (i \ge 1). \label{eq:loc_p}
+\end{align}
+We maintain this indexing convention everywhere: for every $k \ge 1$, $\delta_k^\beta$ denotes the relative error of $\hat{\beta}_{k-1}$.
+
+\subsection{Exact Residual-Norm Matching and Adjacent Orthogonality}
+
+The first half of Figure~\ref{fig:bridge} builds a clean SPD tridiagonal matrix $J_N$ out of the computed step lengths $\hat{\alpha}_i$ and residual norms $s_i$, so that \emph{exact} CG on $(J_N, s_0 e_0)$ reproduces every single residual norm $s_0, \dots, s_{N-1}$ with zero discrepancy.
+
+\begin{lemma}[Exact Residual-Norm Matching, Lemma~F+.1]
+\label{lem:Fp1}
+Suppose CG runs through step $N$ ($2 \le N \le n$) with $s_i = \|r_i\|_2 > 0$ ($0 \le i \le N$) and $\hat{\alpha}_i > 0$ ($0 \le i \le N-1$). Set $q_i := (-1)^i r_i / s_i$ ($0 \le i \le N$) and define the $N \times N$ symmetric tridiagonal matrix $J_N$ (indexed $0, \dots, N-1$) with entries
+\[
+a_0 := \hat{\alpha}_0^{-1}, \qquad a_i := \hat{\alpha}_i^{-1} + \frac{\rho_i}{\rho_{i-1}}\hat{\alpha}_{i-1}^{-1} \quad (1 \le i \le N-1), \qquad b_i := \frac{s_{i+1}}{\hat{\alpha}_i s_i} \quad (0 \le i \le N-1).
+\]
+Then:
+\begin{enumerate}[leftmargin=1.5em]
+\item Setting $V_N := [q_0, \dots, q_{N-1}] \in \R^{n\times N}$ and $F_N := [f_0, \dots, f_{N-1}] \in \R^{n\times N}$,
+\[
+A V_N - V_N J_N = b_{N-1} q_N e_{N-1}^T + F_N,
+\]
+where $f_0 = \frac{e_0^r}{\hat{\alpha}_0 s_0}$ and, for $1 \le i \le N-1$,
+\[
+f_i = \frac{(-1)^i}{s_i}\!\left(\frac{e_i^r}{\hat{\alpha}_i} - \frac{\hat{\beta}_{i-1}}{\hat{\alpha}_{i-1}} e_{i-1}^r - A e_{i-1}^p\right) + \delta_i^\beta\!\left(\frac{\rho_i}{\rho_{i-1}\hat{\alpha}_{i-1}} q_i + b_{i-1} q_{i-1}\right).
+\]
+\item $J_N = L_N D_N L_N^T \succ 0$, where $D_N := \operatorname{diag}(\hat{\alpha}_0^{-1}, \dots, \hat{\alpha}_{N-1}^{-1})$ and $L_N$ is unit lower bidiagonal with $(L_N)_{i,i-1} = s_i / s_{i-1}$.
+\item Exact CG on $(J_N, s_0 e_0)$ produces residuals $\tilde{r}_k$, directions $\tilde{p}_k$, and step lengths $\tilde{\alpha}_k$ obeying for all $0 \le k \le N-1$:
+\[
+\tilde{r}_k = (-1)^k s_k e_k, \qquad V_N \tilde{r}_k = r_k, \qquad \tilde{v}_k := \frac{\tilde{p}_k}{\rho_k} = \sum_{a=0}^k \frac{(-1)^a}{s_a} e_a, \qquad \tilde{\alpha}_k = \hat{\alpha}_k.
+\]
+For $1 \le k \le N-1$, $\{\tilde{x}_1, \dots, \tilde{x}_k\}$ spans $\mathcal{K}_k(J_N, e_0) = \spanof\{e_0, \dots, e_{k-1}\}$, and with $S_j := \sum_{k=0}^j s_k^{-2}$ ($1 \le j \le N-1$),
+\[
+\frac{1}{S_j} = \min_{\substack{\deg p \le j\\ p(0)=1}} \|p(J_N)(s_0 e_0)\|_2^2.
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\textbf{Part (1).} Using $p_0 = r_0$ and \eqref{eq:loc_r} at $i=0$ gives $A q_0 = a_0 q_0 + b_0 q_1 + f_0$. For $1 \le i \le N-1$, rewrite \eqref{eq:loc_r} as $A p_i = \hat{\alpha}_i^{-1}(r_i - r_{i+1} + e_i^r)$, substitute $r_i = p_i - \hat{\beta}_{i-1} p_{i-1} - e_{i-1}^p$, and replace $\hat{\beta}_{i-1} = \frac{\rho_i}{\rho_{i-1}}(1 + \delta_i^\beta)$:
+\[
+A r_i = -\hat{\alpha}_i^{-1} r_{i+1} + a_i r_i - \frac{\rho_i}{\rho_{i-1}\hat{\alpha}_{i-1}} r_{i-1} + \frac{e_i^r}{\hat{\alpha}_i} - \frac{\hat{\beta}_{i-1}}{\hat{\alpha}_{i-1}} e_{i-1}^r - A e_{i-1}^p + \delta_i^\beta\frac{\rho_i}{\rho_{i-1}\hat{\alpha}_{i-1}}(r_i - r_{i-1}).
+\]
+Multiplying by $(-1)^i / s_i$ and applying $(-1)^i r_{i\pm 1}/s_i = -(s_{i\pm 1}/s_i) q_{i\pm 1}$ delivers (1).
+
+\textbf{Parts (2)--(3).} Direct multiplication verifies $J_N = L_N D_N L_N^T \succ 0$. For exact CG on $(J_N, s_0 e_0)$, the Krylov basis is $I_N$ and the leading $k\times k$ principal block is $J_k = L_k D_k L_k^T$. Solving $J_k z^{(k)} = s_0 e_0$ via forward substitution $L_k y = s_0 e_0$ (yielding $y_i = (-1)^i s_i$) and checking the final row of back substitution $L_k^T z^{(k)} = D_k^{-1} y$ gives $z_{k-1}^{(k)} = (-1)^{k-1}\hat{\alpha}_{k-1} s_{k-1}$, whence
+\[
+\tilde{r}_k = -b_{k-1} z_{k-1}^{(k)} e_k = (-1)^k s_k e_k.
+\]
+Hence $\|\tilde{r}_k\|_2 = s_k > 0$, so exact $\tilde{\beta}_{k-1} = \rho_k / \rho_{k-1}$ telescopes $\tilde{v}_k = \tilde{p}_k/\rho_k$ into $\sum_{a=0}^k (-1)^a s_a^{-1} e_a$. Applying $L_N^T \tilde{v}_k = (-1)^k s_k^{-1} e_k$ immediately gives $\tilde{v}_k^T J_N \tilde{v}_k = (\rho_k \hat{\alpha}_k)^{-1}$ and $\tilde{\alpha}_k = \hat{\alpha}_k > 0$. Finally, $\tilde{r}_0, \dots, \tilde{r}_j \in \R^N$ are pairwise orthogonal; every degree-$\le j$ polynomial $p(J_N)(s_0 e_0)$ with $p(0)=1$ is an affine combination $\sum_{k=0}^j c_k \tilde{r}_k$ ($\sum_{k=0}^j c_k = 1$), and minimizing $\sum_{k=0}^j c_k^2 s_k^2$ yields $S_j^{-1}$.
+\end{proof}
+
+Even when global orthogonality vanishes ($\|M_N\|_2 \gg 1$), \emph{adjacent} residuals retain almost full orthogonality up to rounding noise $\epsilon_{\mathrm{loc}}$. Measuring adjacent loss by $D_i := \frac{r_{i+1}^T r_i}{\hat{\alpha}_i \rho_i}$ reveals an elementary scalar recurrence.
+
+\begin{lemma}[Weighted Adjacent Orthogonality and Entry Bounds, Lemma~F+.2]
+\label{lem:Fp2}
+Under Lemma~\ref{lem:Fp1} ($\|A\|_2 = 1$), put $D_i := \frac{r_{i+1}^T r_i}{\hat{\alpha}_i \rho_i}$ ($0 \le i \le N-1$, $D_{-1} := 0$). Then:
+\begin{enumerate}[leftmargin=1.5em]
+\item $b_i q_i^T q_{i+1} = -D_i$ for all $0 \le i \le N-1$.
+\item $D_0 = -\frac{\delta_0^\alpha}{\hat{\alpha}_0} + \frac{(e_0^r)^T r_0}{\hat{\alpha}_0\rho_0}$, and for $1 \le i \le N-1$, $D_i = (1 + \delta_i^\beta) D_{i-1} + \omega_i^D$, where
+\begin{align*}
+\omega_i^D &= -\frac{\delta_i^\alpha}{\hat{\alpha}_i} + \frac{(1 + \delta_i^\beta)\rho_i}{\rho_{i-1}\hat{\alpha}_{i-1}}(\delta_i^\beta + \delta_{i-1}^\alpha + \delta_i^\beta\delta_{i-1}^\alpha) + \frac{(e_{i-1}^p)^T A p_i}{\rho_i} + \frac{(e_i^r)^T r_i}{\hat{\alpha}_i\rho_i} \\
+&\qquad + \frac{1 + \delta_i^\beta}{\hat{\alpha}_{i-1}\rho_{i-1}}\bigl[(r_{i-1}-r_i)^T e_{i-1}^p + (e_{i-1}^r)^T(r_i + e_{i-1}^p)\bigr].
+\end{align*}
+\item If for all $0 \le k \le N$, $m_{\mathrm{res}} \le s_k \le M_{\mathrm{res}}$ ($Q := M_{\mathrm{res}}/m_{\mathrm{res}} \ge 1$), $R_k := \|p_k\|_2 / s_k \le M$ ($M \ge 1$, $0 \le k \le N-1$), $|\delta_k^\alpha| \le \frac{1}{8}$, and $6 N n u \le \ln 2$, then for all $0 \le i \le N-1$,
+\[
+\|f_i\|_2 \le 45\, n^{3/2} Q^2 M^2 u, \qquad |b_i q_i^T q_{i+1}| = |D_i| \le 320\, N n^{3/2} K Q^2 M^3 u.
+\]
+\item Whenever $\epsilon_{\mathrm{loc}} := \max_{0 \le i \le N-1}(\|f_i\|_2 + |D_i|) \le \frac{1}{64}$, $0 < a_i < \frac{3}{2}$ ($0 \le i \le N-1$) and $0 < b_i < \frac{3}{2}$ ($0 \le i \le N-2$).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\textbf{Parts (1)--(2).} From $q_i = (-1)^i r_i/s_i$ and $b_i = s_{i+1}/(\hat{\alpha}_i s_i)$, $b_i q_i^T q_{i+1} = -\frac{r_i^T r_{i+1}}{\hat{\alpha}_i \rho_i} = -D_i$. Expanding $r_{i+1} = r_i - \hat{\alpha}_i A p_i + e_i^r$ gives $D_i = \hat{\alpha}_i^{-1} - \frac{r_i^T A p_i}{\rho_i} + \frac{(e_i^r)^T r_i}{\hat{\alpha}_i\rho_i}$. At $i = 0$ ($p_0 = r_0$), $\hat{\alpha}_0^{-1} - \frac{p_0^T A p_0}{\rho_0} = -\frac{\delta_0^\alpha}{\hat{\alpha}_0}$. For $i \ge 1$, substituting $r_i = p_i - \hat{\beta}_{i-1} p_{i-1} - e_{i-1}^p$ cancels $\hat{\alpha}_i^{-1} - \frac{p_i^T A p_i}{\rho_i} = -\frac{\delta_i^\alpha}{\hat{\alpha}_i}$, while expanding $p_{i-1}^T A p_i = (A p_{i-1})^T(r_i + \hat{\beta}_{i-1} p_{i-1} + e_{i-1}^p)$ via $A p_{i-1} = \hat{\alpha}_{i-1}^{-1}(r_{i-1} - r_i + e_{i-1}^r)$ and $p_{i-1}^T A p_{i-1} = \hat{\alpha}_{i-1}^{-1}\rho_{i-1}(1+\delta_{i-1}^\alpha)$ produces $D_i = (1 + \delta_i^\beta) D_{i-1} + \omega_i^D$.
+
+\textbf{Part (3).} Using $\|A\|_2 = 1$, $|\delta_k^\alpha| \le \frac{1}{8}$, and $1 + |\delta_k^\beta| \le 1 + \ln 2 < 2$, we have $\hat{\alpha}_k^{-1} = \frac{p_k^T A p_k}{\rho_k(1+\delta_k^\alpha)} \le \frac{8}{7} R_k^2 < 2 M^2$, $\hat{\beta}_{i-1} \le 2 Q^2$, $\|e_{i-1}^p\|_2/s_i \le 7 Q M u$, $\|e_k^r\|_2/(\hat{\alpha}_k s_k) \le 3 n^{3/2} u(\hat{\alpha}_k^{-1} + R_k) \le 7 n^{3/2} M^2 u$, and $\|r_{i-1} - r_i\|_2/(\hat{\alpha}_{i-1}s_{i-1}) \le M + 7 n^{3/2} M^2 u \le 2 M^2$. Factoring $\frac{\hat{\beta}_{i-1}}{\hat{\alpha}_{i-1}}\frac{\|e_{i-1}^r\|_2}{s_i} = (1+\delta_i^\beta)\frac{s_i}{s_{i-1}}\frac{\|e_{i-1}^r\|_2}{\hat{\alpha}_{i-1}s_{i-1}}$ prevents any $Q^3$ growth, giving $\|f_i\|_2 \le 45 n^{3/2} Q^2 M^2 u$ and $|\omega_i^D| \le 160 n^{3/2} K Q^2 M^3 u$. With $|D_0| \le 39 n^{3/2} K M^2 u$ and $\prod_{k=1}^i(1 + |\delta_k^\beta|) \le 2$, unrolling gives $|D_i| \le 320 N n^{3/2} K Q^2 M^3 u$.
+
+\textbf{Part (4).} Taking inner product of column $i$ of $A V_N - V_N J_N = b_{N-1} q_N e_{N-1}^T + F_N$ with $q_i$ yields $0 < a_i = q_i^T A q_i + D_i + D_{i-1} - q_i^T f_i \le 1 + 3\epsilon_{\mathrm{loc}} < \frac{3}{2}$, and $J_N \succ 0$ implies $0 < b_i < \sqrt{a_i a_{i+1}} < \frac{3}{2}$.
+\end{proof}
+
+\subsection{Self-Contained Paige Containment and Joint Trajectory Bootstrap}
+
+Before passing polynomials through $J_N$, we need two guarantees: eigenvalues of $J_N$ stay exponentially close to $\sigma(A) \subseteq [1/K, 1]$ (Paige containment), and no intermediate residual or iterate blows up on a failing run (trajectory bootstrap). Both follow cleanly from elementary symmetric algebra.
+
+\begin{intuitionbox}
+\textbf{Roadmap of Lemma~\ref{lem:Fp2b}.} Left-multiplying $A V_k - V_k J_k$ by $V_k^T$ and skew-symmetrizing eliminates $A$, exposing $[M_k, J_k]$ in terms of $F_k$ and $V_k^T q_k$. Splitting $M_k = M_k^+ + M_k^-$ into its skew-symmetric half $S_k = M_k^+ - M_k^-$ converts the commutator $[S_k, J_k]$ into a \emph{symmetric} matrix whose entrywise magnitudes match $[M_k, J_k]$! Evaluating $u^T[S_k, J_k]u = 0$ on an eigenvector $J_k u = \mu u$ yields Paige's identity \eqref{eq:paige_id}, which rules out stray Ritz values by minimal index.
+\end{intuitionbox}
+
+\begin{lemma}[Self-Contained Paige Eigenvalue Containment, Lemma~F+.2b]
+\label{lem:Fp2b}
+Under Lemma~\ref{lem:Fp2}(4) with $\epsilon_{\mathrm{loc}} := \max_{0 \le i \le N-1}(\|f_i\|_2 + |D_i|) \le \frac{1}{64}$, put $\Delta := 10 (N^2 \epsilon_{\mathrm{loc}})^{1/3}$ and assume $\Delta \le \frac{1}{10}$. Then
+\[
+\sigma(J_N) \subseteq \bigl[\lambda_{\min}(A) - N\Delta,\;\; \lambda_{\max}(A) + N\Delta\bigr] \subseteq \left[\frac{1}{K} - N\Delta,\;\; 1 + N\Delta\right].
+\]
+\end{lemma}
+\begin{proof}
+Fix $1 \le k \le N$. In Lemma~\ref{lem:Fp1}(1) truncated to $k$ columns, $A V_k - V_k J_k = b_{k-1} q_k e_{k-1}^T + F_k$.
+
+\textbf{Step 1 (Skew-commutator identity).} Let $M_k := V_k^T V_k - I_k = M_k^+ + M_k^-$ ($M_k^+$ strictly upper triangular, $M_k^- = (M_k^+)^T$), $S_k := M_k^+ - M_k^-$, and $\widehat{L}_k := [S_k, J_k]$ (symmetric). Left-multiplying $A V_k - V_k J_k$ by $V_k^T$ and subtracting its transpose cancels $V_k^T A V_k$:
+\begin{align*}
+[M_k, J_k] &= -V_k^T F_k + F_k^T V_k - b_{k-1}\bigl((V_k^T q_k) e_{k-1}^T - e_{k-1} (V_k^T q_k)^T\bigr) \\
+&=: E^{(k)} - b_{k-1}\bigl((V_k^T q_k) e_{k-1}^T - e_{k-1} (V_k^T q_k)^T\bigr).
+\end{align*}
+Because $J_k$ is tridiagonal, for every $0 \le i < r \le k - 1$, every nonzero $(S_k)_{i,t}(J_k)_{t,r}$ has $t \ge r - 1 \ge i$ (where $(S_k)_{i,i} = 0$ and $(S_k)_{i,t} = +(M_k)_{i,t}$ for $t > i$), and every nonzero $(J_k)_{i,t}(S_k)_{t,r}$ has $t \le i + 1 \le r$ (where $(S_k)_{r,r} = 0$ and $(S_k)_{t,r} = +(M_k)_{t,r}$ for $t < r$). Consequently $(\widehat{L}_k)_{i,r} = ([M_k, J_k])_{i,r}$ for all $i < r$, equaling $E_{i,r}^{(k)}$ for $r \le k - 2$ and $E_{i,k-1}^{(k)} - b_{k-1}(q_i^T q_k)$ for $r = k - 1$ (and symmetrically for $i > r$). On the main diagonal, $b_i(q_i^T q_{i+1}) = -D_i$ yields $(\widehat{L}_k)_{0,0} = -2 D_0$, $(\widehat{L}_k)_{i,i} = -2 D_i + 2 D_{i-1}$ ($1 \le i \le k-2$), and $(\widehat{L}_k)_{k-1,k-1} = 2 D_{k-2}$.
+
+\textbf{Step 2 (Paige's loss-of-orthogonality identity).} For any eigenpair $J_k u = \mu u$ ($\|u\|_2 = 1$) with $w := V_k u$, symmetry of $J_k$ gives $0 = u^T [S_k, J_k] u = u^T \widehat{L}_k u$. Letting $E_{\mathrm{sym}}^{(k)}$ have off-diagonals $\operatorname{sgn}(r - i) E_{i,r}^{(k)}$ ($\|E_{\mathrm{sym}}^{(k)}\|_F = \|E^{(k)}\|_F \le 2\|V_k\|_F \|F_k\|_F \le 2 k \max_i\|f_i\|_2$), we have $|2\sum_{i<r} u_i u_r E_{i,r}^{(k)}| = |u^T E_{\mathrm{sym}}^{(k)} u| \le 2 k \max_i\|f_i\|_2$. Using $-2 b_{k-1} u_{k-1}\sum_{i=0}^{k-2} u_i(q_i^T q_k) = -2 b_{k-1} u_{k-1}(w^T q_k) - 2 u_{k-1}^2 D_{k-1}$ together with $|\sum_i u_i^2(\widehat{L}_k)_{i,i} - 2 u_{k-1}^2 D_{k-1}| \le 4\max_i |D_i|$ yields Paige's classic identity:
+\begin{equation}\label{eq:paige_id}
+\bigl|b_{k-1} u_{k-1} (w^T q_k)\bigr| \le (k + 2)\,\epsilon_{\mathrm{loc}} \le 3 k\,\epsilon_{\mathrm{loc}}.
+\end{equation}
+
+\textbf{Step 3 (Minimal-index contradiction).} If $\epsilon_{\mathrm{loc}} = 0$, $M_N = 0$ and $J_N = V_N^T A V_N$, so Cauchy interlacing gives $\sigma(J_N) \subseteq [\lambda_{\min}(A), \lambda_{\max}(A)]$. Assume $\epsilon_{\mathrm{loc}} > 0$ ($\Delta > 0$) and suppose for contradiction $\lambda_{\max}(J_N) > \lambda_{\max}(A) + N\Delta$. Let $k \in \{1, \dots, N\}$ be minimal with $\lambda_{\max}(J_k) > \lambda_{\max}(A) + k\Delta$; then $k \ge 2$ since $a_0 = q_0^T A q_0 + D_0 - q_0^T f_0 \le \lambda_{\max}(A) + \epsilon_{\mathrm{loc}} \le \lambda_{\max}(A) + \Delta$. By minimality of $k$, $\theta_1 := \lambda_{\max}(J_k)$ satisfies $\theta_1 - \lambda_{\max}(J_{k-1}) > \Delta$. Let $s = (\tilde{s}, s_{k-1})^T \in \R^k$ ($\|s\|_2 = 1$) be an eigenvector of $J_k$ for $\theta_1$ and $y := V_k s = V_{k-1}\tilde{s} + s_{k-1} q_{k-1}$.
+
+From $(\theta_1 I_k - J_k) s = 0$, we have $\tilde{s} = b_{k-2} s_{k-1}(\theta_1 I_{k-1} - J_{k-1})^{-1} e_{k-2}$, so $\|\tilde{s}\|_2 \le b_{k-2}|s_{k-1}|/\Delta$ forces $s_{k-1}^2 \ge \Delta^2/(\Delta^2 + b_{k-2}^2) \ge \Delta^2/3$ ($b_{k-2} < 3/2, \Delta \le 1/10$). Expanding $\tilde{s}$ in an orthonormal eigenbasis $\{u^{(r)}\}_{r=1}^{k-1}$ of $J_{k-1}$ ($\mu_r \le \lambda_{\max}(J_{k-1})$) and applying \eqref{eq:paige_id} at $k-1$ gives
+\[
+\bigl|q_{k-1}^T(V_{k-1}\tilde{s})\bigr| \le |s_{k-1}| \sum_{r=1}^{k-1} \frac{|b_{k-2} u_{k-2}^{(r)}(q_{k-1}^T V_{k-1} u^{(r)})|}{\theta_1 - \mu_r} \le |s_{k-1}|\frac{3(k-1)^2\epsilon_{\mathrm{loc}}}{\Delta} \le \frac{1}{4}|s_{k-1}|.
+\]
+Hence $\|y\|_2^2 = \|V_{k-1}\tilde{s}\|_2^2 + s_{k-1}^2 + 2 s_{k-1} q_{k-1}^T(V_{k-1}\tilde{s}) \ge \frac{1}{2} s_{k-1}^2 \ge \frac{\Delta^2}{6}$. Left-multiplying $(A - \theta_1 I_n)y = b_{k-1} s_{k-1} q_k + F_k s$ by $y^T$ and applying \eqref{eq:paige_id} at $k$ with $\|y\|_2 \le \|V_k\|_F \|s\|_2 \le \sqrt{k}$ and $\|F_k s\|_2 \le \sqrt{k}\epsilon_{\mathrm{loc}}$ gives
+\[
+\Delta \|y\|_2^2 < (\theta_1 - \lambda_{\max}(A))\|y\|_2^2 \le y^T(\theta_1 I_n - A)y \le 3 k\epsilon_{\mathrm{loc}} + k\epsilon_{\mathrm{loc}} = 4 k\epsilon_{\mathrm{loc}},
+\]
+whence $\Delta^3 < 24 N \epsilon_{\mathrm{loc}} \le 1000 N^2 \epsilon_{\mathrm{loc}} = \Delta^3$, a contradiction. Reversing every sign around $\lambda_{\min}(A) - k\Delta$ proves $\lambda_{\min}(J_N) \ge \lambda_{\min}(A) - N\Delta$.
+\end{proof}
+
+\begin{lemma}[Joint Trajectory Bootstrap and Smoothed Residual Transfer, Lemma~F+.3]
+\label{lem:Fp3}
+Suppose up to step $N \le n$, every CG iterate fails: $\eta(x_k; A, b) > \varepsilon$ for all $0 \le k \le N$. Under $\|A\|_2 = 1$ ($1 \le \|x_*\|_2 \le K$), set $M := \frac{6\sqrt{K}(n+1)}{\varepsilon}$, $\eta_d := 50 n u$, and $\gamma_E := 8 n^{3/2} K^{3/2} u$. If $u = 2^{-p}$ satisfies:
+\begin{enumerate}[leftmargin=1.5em]
+\item $16 n^{3/2} K u \le \frac{1}{8}$, $6 n^2 u \le \ln 2$, and $n\eta_d = 50 n^2 u \le \frac{1}{4}$;
+\item $n\gamma_E = 8 n^{5/2} K^{3/2} u \le \ln 2$, $4 M u \le \frac{1}{16}$, and $4 M^2 u \le \frac{1}{32}$;
+\item $40 n^{5/2} K^{3/2} u \le \frac{1}{256}\min\{\varepsilon, K^{-1}\}$;
+\item $50 n^{5/2} K M^2 u \le \frac{1}{8}$;
+\end{enumerate}
+then CG runs through step $N$ without breakdown, and for all $0 \le k \le N$:
+\begin{itemize}[leftmargin=1.5em]
+\item[\textbf{(B1)}] $\mathcal{E}_k := \|r_k\|_{A^{-1}} \le (1 + \gamma_E)^k\sqrt{K} \le 2\sqrt{K}$, hence $s_k \le \mathcal{E}_k \le 2\sqrt{K} =: M_{\mathrm{res}}$;
+\item[\textbf{(B2)}] $g_k := \|b - A x_k - r_k\|_2 \le 40 k n^{3/2} K^{3/2} u$ and\newline $G_k := \max_{0\le i\le k} g_i \le 40 k n^{3/2} K^{3/2} u \le \frac{1}{256}\min\{\varepsilon, K^{-1}\}$, forcing $s_k > \frac{3}{4}\varepsilon > \frac{1}{2}\varepsilon =: m_{\mathrm{res}}$;
+\item[\textbf{(B3)}] $\|x_k\|_2 \le 6 n K^{3/2}$;
+\item[\textbf{(B4)}] $|\zeta_k| \le \frac{k}{n}\cdot\frac{1}{8} \le \frac{1}{8}$ (with $\zeta_0 := 0$ and $\zeta_k := r_k^T p_{k-1} / \rho_{k-1}$ for $k \ge 1$);
+\item[\textbf{(B5)}] $\|v_k\|_2^2 \le (1 + \eta_d)^k(\frac{5}{4} + \eta_d) S_k < 2.25 S_k$ ($v_k := p_k / \rho_k$), hence $\frac{1}{2} \le R_k := \frac{\|p_k\|_2}{s_k} \le M$.
+\end{itemize}
+Moreover, for any $1 \le j \le N$ and $\alpha \in (0, 1)$, $y_j := S_j^{-1}\sum_{i=0}^j \rho_i^{-1} x_i$ obeys $\|b - A y_j\|_2 \le \frac{2}{\sqrt{S_j}} + G_j$, and whenever $\frac{2}{\sqrt{S_j}} + G_j \le \frac{1-\alpha}{K}\|x_*\|_2$, we have $\|y_j\|_2 \ge \alpha\|x_*\|_2$ and
+\[
+\min_{0 \le i \le j} \eta(x_i; A, b) \le \frac{\sqrt{j+1}/\sqrt{S_j} + G_j}{1 + \alpha\|x_*\|_2}.
+\]
+\end{lemma}
+\begin{proof}
+We proceed by induction on $k$. At $k = 0$, all five claims hold trivially ($\|b\|_{A^{-1}} \le \sqrt{K}$, $S_0 = 1$, $R_0 = 1$). Assume \textbf{(B1)--(B5)} hold up to step $i < N$.
+
+\textbf{Step 1 (Alignment, energy $\mathcal{E}_{i+1}$, and residual gap \textbf{(B1)--(B3)}).} From $p_i = r_i + \hat{\beta}_{i-1} p_{i-1} + e_{i-1}^p$, $\frac{s_i}{s_{i-1}} \le \frac{2\sqrt{K}}{(3/4)\varepsilon} < M$, and Condition~2 ($4 M^2 u \le \frac{1}{32}$), we have $|r_i^T e_{i-1}^p| \le 4 M^2 u \rho_i \le \frac{1}{32}\rho_i$, whence $r_i^T p_i = \rho_i(1 + (1+\delta_i^\beta)\zeta_i) + r_i^T e_{i-1}^p \ge \frac{3}{4}\rho_i > 0$ and $R_i \ge \frac{3}{4}$. Thus $\hat{d}_i > 0$ and $\hat{\alpha}_i\|p_i\|_2 \le \frac{9}{8}\cdot\frac{4}{3} K s_i = \frac{3}{2} K s_i \le 3 K^{3/2}$, so $\|e_i^r\|_2 \le 8 n^{3/2} K u s_i$ and $\|e_i^r\|_{A^{-1}} \le \gamma_E \mathcal{E}_i$. Since $-2\hat{\alpha}_i r_i^T p_i + \hat{\alpha}_i^2 p_i^T A p_i \le -\frac{3}{8}\hat{\alpha}_i\rho_i < 0$,
+\[
+\mathcal{E}_{i+1} \le \|r_i - \hat{\alpha}_i A p_i\|_{A^{-1}} + \|e_i^r\|_{A^{-1}} \le (1 + \gamma_E)\mathcal{E}_i \le 2\sqrt{K},
+\]
+proving \textbf{(B1)}. Likewise, $\|x_{i+1}\|_2 \le (1 + 3u)(\|x_i\|_2 + 3 K^{3/2})$ yields $\|x_{i+1}\|_2 \le 6 n K^{3/2}$ \textbf{(B3)}, $\|e_i^x\|_2 \le 3u(6n+3)K^{3/2}$, and $g_{i+1} \le g_i + \|e_i^x\|_2 + \|e_i^r\|_2 \le g_i + 40 n^{3/2} K^{3/2} u$ \textbf{(B2)} (noting $3(15) + 15\cdot 2^{3/2} < 88 < 40\cdot 2^{3/2}$ at $n=2$). Failure of $x_{i+1}$ forces $s_{i+1} > \varepsilon - G_{i+1} > \frac{3}{4}\varepsilon$.
+
+\textbf{Step 2 (Adjacent cosine $\zeta_{i+1}$ and direction norm $\|v_{i+1}\|_2$ \textbf{(B4)--(B5)}).} Taking inner product of \eqref{eq:loc_r} with $p_i$ and dividing by $\rho_i$ gives
+\[
+\zeta_{i+1} = (1 + \delta_i^\beta)\zeta_i - \delta_i^\alpha + \rho_i^{-1}\bigl(r_i^T e_{i-1}^p + (e_i^r)^T p_i\bigr).
+\]
+Using $|\delta_i^\alpha| \le 16 n^{3/2} K u$, $\rho_i^{-1}|r_i^T e_{i-1}^p| \le 5 M^2 u$, and $\hat{\alpha}_i R_i^2 \le \frac{9}{8} K$ ($\implies \rho_i^{-1}|(e_i^r)^T p_i| \le 3 n^{3/2} u(M + 2K)$), the forcing term is at most $25 n^{3/2} K M^2 u$; unrolling via $\prod (1 + 6nu) \le 2$ and Condition~4 yields \textbf{(B4)}. Putting $t = i + 1$, $v_t = \frac{r_t}{\rho_t} + v_{t-1} + d_t$ ($d_t := \delta_t^\beta v_{t-1} + e_{t-1}^p/\rho_t$) satisfies $\|d_t\|_2 \le (9n+6)u\sqrt{S_{t-1}} + u/s_t \le 13 n u\sqrt{S_t}$ and
+\begin{align*}
+\|v_t\|_2^2 &= \|v_{t-1}\|_2^2 + \frac{1}{\rho_t} + \frac{2\zeta_t}{\rho_t} + \|d_t\|_2^2 + 2 v_{t-1}^T d_t + \frac{2}{\rho_t} r_t^T d_t \\
+&\le (C_{t-1} + \eta_d) S_{t-1} + \left(\frac{5}{4} + \eta_d\right)\rho_t^{-1} \le (1 + \eta_d)^t\left(\frac{5}{4} + \eta_d\right) S_t < 2.25 S_t,
+\end{align*}
+whence $R_{i+1} = s_{i+1}\|v_{i+1}\|_2 \le \frac{4\sqrt{K}\sqrt{n+1}}{\varepsilon} < M$.
+
+\textbf{Step 3 (Smoothed residual transfer).} Finally, writing $b - A y_j = S_j^{-1}\bigl(v_j - \sum_{i=1}^j d_i\bigr) + S_j^{-1}\sum_{i=0}^j \rho_i^{-1}(b - A x_i - r_i)$ gives $\|b - A y_j\|_2 \le 2 S_j^{-1/2} + G_j$. Whenever this residual is $\le \frac{1-\alpha}{K}\|x_*\|_2$, $\|x_* - y_j\|_2 \le K\|b - A y_j\|_2$ forces $\|y_j\|_2 \ge \alpha\|x_*\|_2$. Setting $w_i := \rho_i^{-1}/S_j$, every $\eta(x_i) \ge \eta_{\min}$ obeys $\eta_{\min}(\|x_i\|_2 + 1) \le s_i + G_j$; summing against $w_i$ and applying Cauchy--Schwarz ($\sum w_i s_i = \frac{1}{S_j}\sum s_i^{-1} \le \sqrt{j+1}/\sqrt{S_j}$) yields the final inequality.
+\end{proof}
+
+\subsection{Half-Size \texorpdfstring{$W^+ P = P W^+ P$}{W+P=PW+P} Quadratic Moment Transfer at Size \texorpdfstring{$N$}{N}}
+
+To transfer a degree-$(N-1)$ polynomial from $A$ to $J_N$ \emph{without} needing double-sized Lanczos matrices $J_{2N}$, we exploit an algebraic cancellation at the final coordinate. Since row $N-1$ of $M_N^+$ is strictly zero and row $N-2$ vanishes through column $N-2$, projecting with $P = \operatorname{diag}(1, \dots, 1, 0)$ leaves the commutator $W^+ = [M_N^+, \widetilde{X}_N]$ invariant: $W^+ P = P W^+ P$. In other words, we bring a mildly symplectic Toda--Lax cannon to a rounding-error fight!
+
+\begin{lemma}[Size-$N$ Toda--Lax Quadratic Moment Transfer, Lemma~F+.4+]
+\label{lem:Fp4p}
+Under Lemma~\ref{lem:Fp2b} ($\sigma(J_N) \cup \sigma(A) \subset (0, \Lambda)$, $\Lambda := 1 + N\Delta$), put $X := \frac{2}{\Lambda} A - I_n$ and $\widetilde{X}_N := \frac{2}{\Lambda} J_N - I_N$ ($\|X\|_2, \|\widetilde{X}_N\|_2 \le 1$). Let $M_N := V_N^T V_N - I_N = M_N^+ + M_N^-$ ($M_N^+$ strictly upper triangular), $W^+ := [M_N^+, \widetilde{X}_N]$, and $P := \operatorname{diag}(1, \dots, 1, 0) \in \R^{N\times N}$. Then:
+\begin{enumerate}[leftmargin=1.5em]
+\item For all $0 \le r \le N-1$, $\Delta_r := T_r(X) b - V_N T_r(\widetilde{X}_N) e_0$ obeys $\|\Delta_r\|_2 \le 4 N^2 \epsilon_{\mathrm{loc}}$.
+\item $W^+ P = P W^+ P$, $\|P W^+ P\|_2 \le 4 N \epsilon_{\mathrm{loc}}$, and for every $0 \le r, s \le N-1$,
+\[
+\bigl|e_0^T T_r(\widetilde{X}_N) M_N T_s(\widetilde{X}_N) e_0\bigr| \le 8 N^3 \epsilon_{\mathrm{loc}}, \qquad \bigl|b^T T_r(X) T_s(X) b - e_0^T T_r(\widetilde{X}_N) T_s(\widetilde{X}_N) e_0\bigr| \le 16 N^3 \epsilon_{\mathrm{loc}}.
+\]
+Consequently, for every polynomial $p(\lambda) = \sum_{r=0}^{N-1} \gamma_r T_r(2\lambda/\Lambda - 1)$ of degree $\le N-1$,
+\[
+\bigl|\|p(A) b\|_2^2 - \|p(J_N) e_0\|_2^2\bigr| \le 16 N^3 \epsilon_{\mathrm{loc}} \left(\sum_{r=0}^{N-1}|\gamma_r|\right)^2.
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\textbf{Part (1).} From Lemma~\ref{lem:Fp1}(1), $X V_N - V_N \widetilde{X}_N = \frac{2}{\Lambda} b_{N-1} q_N e_{N-1}^T + \frac{2}{\Lambda} F_N$. Crucially, for every $0 \le d \le N-2$, tridiagonality confines $T_d(\widetilde{X}_N) e_0$ to $\{0, \dots, d\} \subseteq \{0, \dots, N-2\}$, killing $e_{N-1}^T T_d(\widetilde{X}_N) e_0 = 0$. Thus $\Delta_0 = 0$, $\Delta_1 = \frac{2}{\Lambda} F_N e_0$, and for $1 \le d \le N-2$,
+\[
+\Delta_{d+1} = 2 X \Delta_d - \Delta_{d-1} + \frac{4}{\Lambda} F_N T_d(\widetilde{X}_N) e_0.
+\]
+Expanding in $U_a(X)$ ($\|U_a(X)\|_2 \le a + 1 \le N$) gives $\|\Delta_r\|_2 \le 4 N^2 \epsilon_{\mathrm{loc}}$ all the way to $r = N - 1$.
+
+\textbf{Part (2).} Since row $N-1$ of $M_N^+$ is zero and $(M_N^+)_{N-2, k} = 0$ for all $k \le N-2$, tridiagonality of $\widetilde{X}_N$ forces $(\widetilde{X}_N M_N^+)_{N-1, k} = 0$ for $k \le N-2$, meaning row $N-1$ of $W^+ P$ vanishes identically: $W^+ P = P W^+ P$. On $0 \le i, k \le N-2$, tridiagonal support gives $(P W^+ P)_{i,k} = 0$ for $i > k$, $(P W^+ P)_{i,k} = \frac{2}{\Lambda}(-V_N^T F_N + F_N^T V_N)_{i,k}$ for $i < k$, and $(P W^+ P)_{i,i} = -\frac{2}{\Lambda} D_i + \frac{2}{\Lambda} D_{i-1}$, so $\|P W^+ P\|_2 \le \|P W^+ P\|_F \le 4 N \epsilon_{\mathrm{loc}}$.
+
+Now because $M_N^+ e_0 = 0$, $e_0^T T_r M_N^+ T_s e_0 = e_0^T T_r [M_N^+, T_s] e_0$. Differentiating the Chebyshev three-term recurrence for $1 \le s \le N-1$ yields
+\[
+[M_N^+, T_s(\widetilde{X}_N)] e_0 = U_{s-1}(\widetilde{X}_N) W^+ e_0 + 2\sum_{a=0}^{s-2} U_a(\widetilde{X}_N) W^+ T_{s-1-a}(\widetilde{X}_N) e_0.
+\]
+Here $s - 1 - a \le N - 2$, so every $T_{s-1-a}(\widetilde{X}_N) e_0$ is supported on $\{0, \dots, N-2\}$, replacing $W^+$ with $W^+ P = P W^+ P$! Hence $\|[M_N^+, T_s(\widetilde{X}_N)] e_0\|_2 \le s^2 \|P W^+ P\|_2 \le 4 s^2 N \epsilon_{\mathrm{loc}}$. By transpose symmetry $e_0^T T_r M_N^- T_s e_0 = e_0^T T_s M_N^+ T_r e_0$, adding both halves gives $|e_0^T T_r(\widetilde{X}_N) M_N T_s(\widetilde{X}_N) e_0| \le 8 N^3 \epsilon_{\mathrm{loc}}$. Combining with (1) and $\|V_N\|_2 \le \|V_N\|_F = \sqrt{N}$ bounds $|b^T T_r(X) T_s(X) b - e_0^T T_r(\widetilde{X}_N) T_s(\widetilde{X}_N) e_0| \le 16 N^3 \epsilon_{\mathrm{loc}}$, and summing over $r, s$ finishes the proof.
+\end{proof}
+
+\subsection{Completing Theorem~F++ via Reciprocal and Filtered Polynomials}
+
+We now set $N := n$ and $p := \lceil 80\log_2(nK/\varepsilon) + 50 \rceil \le \lceil 105\log_2(nK/\varepsilon) \rceil$, so $u \le 2^{-50}(\varepsilon/(nK))^{80}$, and suppose for contradiction $\eta(x_i; A, b) > \varepsilon$ for all $0 \le i \le n$. With $Q = \frac{4\sqrt{K}}{\varepsilon}$ and $M = \frac{6\sqrt{K}(n+1)}{\varepsilon} \le \frac{9\sqrt{K} n}{\varepsilon}$, Conditions~1--4 of Lemma~\ref{lem:Fp3} hold comfortably, so Lemmas~\ref{lem:Fp2}(3) and \ref{lem:Fp2b} furnish $\epsilon_{\mathrm{loc}} \le 365 n^{5/2} K Q^2 M^3 u \le 2^{-28}(\varepsilon/(nK))^{74} < \frac{1}{64}$, $\Delta = 10(n^2\epsilon_{\mathrm{loc}})^{1/3} < 10^{-3}(\varepsilon/(nK))^{24} < \frac{1}{10}$, and $\sigma(J_N) \cup \sigma(A) \subset [\frac{1}{K} - n\Delta,\, \Lambda]$ ($\Lambda := 1 + n\Delta \le 1 + 10^{-3}(\varepsilon/(nK))^{23}$).
+
+Figure~\ref{fig:polys} displays the two complementary polynomials closing the two half-branches. Branch~2 annihilates uniform backward error independently of $K$ via a parity-free reciprocal polynomial $\pi_\Lambda$, whereas Branch~1 joins a Fej\'er--Dirichlet factor $q_{j_1}$ ($K^{-1}\lambda^{-1}$ decay) with a Chebyshev damper $C_{j_2}$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_polynomials.pdf}
+\caption{\textbf{The two polynomial engines of Theorem~F++.} \emph{(a)} Branch~2's parity-free reciprocal $\pi(s)$ satisfies $|1 - s\pi(s)|/\pi(s) \le 4/\ell^2$ uniformly across $(0, 1]$ for both odd ($\ell=15$) and even ($\ell=16$) parameters. \emph{(b)} Branch~1's $p_*(\lambda) = q_{j_1}(\lambda) C_{j_2}(\lambda)$ combines the $1/(K\lambda)$ tilt of the Dirichlet kernel $q_{10}$ with the exponential Chebyshev damping of $C_{18}$ on $[1/K, 1]$.}
+\label{fig:polys}
+\end{figure}
+
+\paragraph{Branch~2 ($n \ge 3\,\varepsilon^{-2/3}$).}
+Since $\varepsilon < 1/2$, $n \ge \lceil 3\cdot 2^{2/3}\rceil = 5$. Set $k := n - 1$, $\ell := n \ge 5$, and define the parity-free reciprocal polynomial
+\[
+G(s) := \frac{1 - (-1)^\ell T_\ell(2s - 1)}{2\ell^2}, \qquad \pi(s) := \frac{s - G(s)}{s^2}, \qquad \pi_\Lambda(t) := \frac{1}{\Lambda}\pi\!\left(\frac{t}{\Lambda}\right).
+\]
+For $s = \sin^2 x$ ($x \in [0, \pi/2]$), $T_\ell(2s-1) = (-1)^\ell\cos(2\ell x)$ for \emph{every} integer $\ell \ge 5$, yielding $G(s) = \frac{\sin^2(\ell x)}{\ell^2} \in [0, \ell^{-2}]$, $G(0) = 0$, $G'(0) = 1$, and $\deg\pi_\Lambda = n - 2 = k - 1$. Splitting $s \in [\frac{3}{2\ell^2}, 1]$ (where $G(s)/s \le \frac{2}{3} \implies \pi(s) \ge \frac{1}{2}$ and $|1-s\pi(s)|/\pi(s) \le 3/\ell^2$) and $s \in (0, \frac{3}{2\ell^2})$ (where $u_0 := \ell x \le 1.24 \implies \frac{\ell^2}{4} \le \pi(s) \le \ell^2$ and ratio $\le 4/\ell^2$) gives everywhere on $[0, \Lambda]$:
+\[
+\frac{1}{2\Lambda} \le \pi_\Lambda(t) \le n^2, \qquad |1 - t\pi_\Lambda(t)| \le \frac{4\Lambda}{n^2}\pi_\Lambda(t), \qquad \sum_{r=0}^{n-2}|\gamma_r| \le \sqrt{2n}\, n^2 \le 2 n^{5/2}.
+\]
+Setting $z_J := \pi_\Lambda(J_N) e_0 = \sum_{m=1}^k c_m \tilde{x}_m$ (Lemma~\ref{lem:Fp1}(3), orthogonality of $\tilde{r}_0, \dots, \tilde{r}_k$) yields
+\[
+\left(\sum_{m=1}^k c_m^2 s_m^2\right)^{1/2} \le \|e_0 - J_N z_J\|_2 \le \frac{4\Lambda}{n^2}\|z_J\|_2 \le 4\Lambda \implies \|c\|_1 \le \frac{6\sqrt{n}}{\varepsilon}.
+\]
+Defining $z := \sum_{m=1}^k c_m x_m$, Lemma~\ref{lem:Fp3} controls $\|x_m - V_N\tilde{x}_m\|_2 \le \frac{280 n^{7/2} K^2 u}{\varepsilon}$, so Lemma~\ref{lem:Fp4p} ($\deg\pi_\Lambda \le N - 2$) gives $\|z - \pi_\Lambda(A)b\|_2 < 10^{-10}$, $|\|z_J\|_2^2 - \|\pi_\Lambda(A)b\|_2^2| < 10^{-10}$, $\|z\|_2 \ge 0.48 > 0$, and $\|z_J\|_2 \le 1.001\|z\|_2$. Yet failure forces $\|x_m\|_2 < \frac{1.001 s_m}{\varepsilon}$, so Cauchy--Schwarz forces the contradiction $\|z\|_2 \le \frac{4.02\sqrt{n-1}}{\varepsilon n^2}\|z\|_2 < 0.78\|z\|_2$.
+
+\paragraph{Branch~1 ($n \ge 3\,m_*(K,\varepsilon)$ with $\sqrt{K}\ln(2 + x) < \varepsilon^{-2/3}$, or standalone $n \ge 5\sqrt{K}\ln(2 + x)$ where $x := \varepsilon^{-1}K^{-3/4}$).}
+Either $n \ge 3\sqrt{K}\ln(2+x)$ with $x^{2/3} > \ln(2+x)$ (forcing $x > 1.3$, $n \ge 6$, $j := n - 1 \ge \frac{5}{2}\sqrt{K}\ln(2+x)$) or $n \ge 5\sqrt{K}\ln(2+x)$ ($n \ge 5$, $j := n-1 \ge 4\sqrt{K}\ln(2+x)$). Set $m := \lfloor \frac{1}{2}\sqrt{K}\rfloor$, $j_1 := 2m \le \sqrt{K}$, $j_2 := j - j_1 \ge 1$, and
+\[
+p_*(\lambda) := q_{j_1}(\lambda) C_{j_2}(\lambda), \qquad q_{j_1}(\lambda) := \left(\frac{U_m(1-\lambda)}{m+1}\right)^2, \qquad C_{j_2}(\lambda) := \frac{T_{j_2}\!\left(\frac{1 + 1/K - 2\lambda}{1 - 1/K}\right)}{T_{j_2}\!\left(\frac{1 + 1/K}{1 - 1/K}\right)}.
+\]
+Then $\deg p_* = j = N - 1$ and $p_*(0) = 1$. On $[0, \Lambda]$, $0 \le q_{j_1}(\lambda) \le 1$ and $|C_{j_2}(\lambda)| \le 1.01$ (since $j_2^2 n\Delta < 10^{-6}$), so $\sum_{r=0}^{n-1}|\gamma_r| \le 1.5\sqrt{n}$. On $\sigma(A) \subseteq [\frac{1}{K}, 1]$, $q_{j_1}(\lambda) < \frac{4}{K\lambda}$ and $|C_{j_2}(\lambda)| \le 2 e^{-2 j_2/\sqrt{K}}$ give $\|p_*(A) b\|_2 \le \frac{B_1}{K}\|x_*\|_2$ with $B_1 \le 8 e^2 e^{-2 j/\sqrt{K}}$. Applying Lemmas~\ref{lem:Fp1}(3) and \ref{lem:Fp4p}(2) at $N = n$ ($\deg p_* = N - 1$) yields $\frac{1}{\sqrt{S_j}} \le \frac{B_1}{K}\|x_*\|_2 + (\frac{\varepsilon}{nK})^{30}$. Checking $K \in [2, 20)$ vs $K \ge 20$ gives $2 B_1 \le 0.18$ and $\frac{2}{\sqrt{S_j}} + G_j \le \frac{0.22}{K}\|x_*\|_2$ ($\alpha = 0.78$), whence Lemma~\ref{lem:Fp3} yields ($u_0 := j/\sqrt{K}$)
+\[
+\min_{0 \le i \le j}\eta(x_i; A, b) \le \frac{\sqrt{u_0 + 1}}{0.78} B_1 K^{-3/4} + \frac{\varepsilon}{100} \le 0.52\,\varepsilon < \varepsilon,
+\]
+since $\max_{x \ge 1.3} x\sqrt{\frac{5}{2}\ln(2+x)+1}\,(2+x)^{-5} < 0.0067$ ($< 0.0008$ for standalone Branch~1). Contradiction! \qed
+
+% ==============================================================================
+\section{Climbing the Mountain: Global Upper Bound (Theorem~B+)}
+\label{sec:Bplus}
+
+Below $n < 3\,m_*(K,\varepsilon)$, residual orthodoxy begins to fray and rounding errors summon Lanczos ``ghosts''---spectral revenants of already-converged eigenmodes returning to demand extra mantissa bits. In this section we prove Theorem~\ref{thm:global}(3) completely self-containedly by keeping normalized orthogonality loss $\hat{E}_k$ below $\delta_*$ all the way to $k = n$ via four interlocked modules (Figure~\ref{fig:bplus_arch}): step-length control ($\hat{\beta}_j < \hat{\alpha}_j$), a normalized Paige recurrence, a scalar $\ell_{1/3}$ product bound, and filtered-Chebyshev eigenvalue counting on $J_k$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  topbox/.style={draw=Navy, thick, rounded corners=3pt, fill=SoftBg, text width=12.4cm, align=center, font=\footnotesize, inner sep=5pt},
+  throttle/.style={draw=Teal!85!black, thick, rounded corners=2pt, fill=ProofTint, text width=5.9cm, minimum height=1.65cm, align=center, font=\footnotesize, inner sep=5pt},
+  paige/.style={draw=Navy!85!black, thick, rounded corners=2pt, fill=SoftBg, text width=12.4cm, align=center, font=\footnotesize, inner sep=5pt},
+  contra/.style={draw=Terra!85!black, thick, rounded corners=2pt, fill=WarnBg, text width=12.4cm, align=center, font=\footnotesize, inner sep=5pt}
+]
+  \node[topbox] (b1) at (0, 2.75)
+    {\textbf{Step $k{-}1 \to k$ Local Control (Lemma~B.1)}\\[1pt]
+     $\frac{1}{4} \le \hat{\alpha}_j \le 8H$,\quad $\hat{\beta}_j < \hat{\alpha}_j$,\quad $R_k > \frac{7}{8}\varepsilon$,\quad $W_k \le \frac{\varepsilon}{8}$};
+
+  \node[throttle] (l13) at (-3.45, 0.75)
+    {\textbf{Throttle 1: Scalar $\ell_{1/3}$ (Lemma~L13)}\\[1pt]
+     Hardy--dyadic tail bound ($K$-free):\\
+     $\sum_{j<k'}\ln\max(\hat{\alpha}_j, 1) \le 3 k'\ln\!\bigl(1 + \frac{2^{2/3}C_\ell}{k'\varepsilon^{2/3}}\bigr)$};
+
+  \node[throttle] (b4) at (3.45, 0.75)
+    {\textbf{Throttle 2: Spectral Count (Lemma~B.4+)}\\[1pt]
+     Filtered Chebyshev on $J_{k'}$ ($\det J_{k'}^{-1} = \prod \hat{\alpha}_j$):\\
+     $N_{k'}(t) \le 1 + 4\sqrt{2Kt}\ln\!\bigl(3 + \frac{\sqrt{n}}{\varepsilon K}\bigr)$};
+
+  \node[paige] (b2) at (0, -1.25)
+    {\textbf{Normalized Paige Recurrence (Lemma~B.2)}\\[1pt]
+     $\hat{E}_k \le 512^k \cdot \frac{42\omega K^2}{\varepsilon} \cdot \prod_{j=0}^{k-1}\max(\hat{\alpha}_j, 1) \le \delta_*$};
+
+  \node[contra] (end) at (0, -2.75)
+    {\textbf{At $k = n$:} $|\hat{r}_a^T \hat{r}_b| \le \delta_* < \frac{1}{n}$ for $n{+}1$ unit vectors in $\R^n$ $\;\Longrightarrow\;$ \textbf{Gershgorin Rank-$(n{+}1)$ Contradiction}};
+
+  \draw[->, thick, Navy] (b1.south -| l13.north) -- (l13.north);
+  \draw[->, thick, Navy] (b1.south -| b4.north) -- (b4.north);
+  \draw[->, thick, Teal!85!black] (l13.south) -- (b2.north -| l13.south);
+  \draw[->, thick, Teal!85!black] (b4.south) -- (b2.north -| b4.south);
+  \draw[->, very thick, Terra!85!black] (b2.south) -- (end.north);
+\end{tikzpicture}
+\caption{\textbf{The Dual-Throttle Bootstrap of Theorem~B+.} Taking the minimum of Throttle~1 (pure real-variable $\ell_{1/3}$ sum, independent of $K$) and Throttle~2 (filtered-Chebyshev eigenvalue counting on $J_{k'}$) keeps the step-length product small enough to close Lemma~B.2 non-circularly from $k-1$ to $k$ all the way to $k = n$.}
+\label{fig:bplus_arch}
+\end{figure}
+
+Assume $n \ge 2$, $K > 2$, and $0 < \varepsilon < 2 M(K)$, and normalize $\|A\|_2 = 1$ ($\sigma(A) \subseteq [\frac{1}{K}, 1]$) and $\|b\|_2 = 1$. Set $\omega := 64(n+1)K u$, $H := \min\{K, 64/\varepsilon^2\}$, and write $R_j := \|r_j\|_2$, $X_j := \|x_j\|_2$, $V_j := \|p_j\|_2$, $Q_j := p_j^T A p_j$, and $w_j := b - A x_j - r_j$ ($W_j := \|w_j\|_2$). By Holden~\cite{holden2026} (Lemmas~5.1--5.2, needing only $\omega \le 1/2$), whenever $r_j, p_j \neq 0$, $\hat{\rho}_j, \hat{d}_j > 0$ and:
+\begin{align*}
+\hat{\alpha}_j Q_j &= R_j^2(1 + \theta_j), & \hat{\beta}_j R_j^2 &= R_{j+1}^2(1 + \zeta_j), & |\theta_j|, |\zeta_j| &\le \omega, \\
+r_{j+1} &= r_j - \hat{\alpha}_j A p_j + f_j, & x_{j+1} &= x_j + \hat{\alpha}_j p_j + g_j, & p_{j+1} &= r_{j+1} + \hat{\beta}_j p_j + h_j,
+\end{align*}
+with $\|f_j\|_2 \le \omega(R_j + \hat{\alpha}_j V_j)$, $\|g_j\|_2 \le \omega(X_j + \hat{\alpha}_j V_j)$, and $\|h_j\|_2 \le \omega(R_{j+1} + \hat{\beta}_j V_j)$. For $R_j, Q_j > 0$, put $\hat{r}_j := r_j / R_j$, $\hat{v}_j := p_j / \sqrt{Q_j}$, and
+\[
+\hat{E}_j := \max\!\left(\max_{0\le a < b\le j}|\hat{r}_a^T \hat{r}_b|,\;\; \max_{0\le a < b\le j-1}|\hat{v}_a^T A \hat{v}_b|,\;\; \max_{0\le a < b\le j}\frac{|r_b^T p_a|}{R_b\sqrt{Q_a}}\right).
+\]
+Throughout this section assume $C_0 := 10^5$, $\delta_* := (C_0 n^2 K^2)^{-1}$, and $\omega \le \delta_* \min\{1,\, \frac{\varepsilon^4}{10^7 K^{11/2}}\}$ (later ensured by $p = \lceil 100\log_2\frac{nK}{\varepsilon} + 30 n \log_2(2 + B_n) + 100\rceil$).
+
+\subsection{Step-Length Control and Normalized Paige Recurrence}
+
+The first two lemmas show that while $\hat{E}_j \le \delta_*$, every step length stays strictly bounded ($\frac{1}{4} \le \hat{\alpha}_j \le 8H$, $\hat{\beta}_j < \hat{\alpha}_j$), and $\hat{E}_k$ grows at most by $\prod_{j=0}^{k-1}\max(\hat{\alpha}_j, 1)$ times an exponential $512^k$.
+
+\begin{lemma}[Step-Length Control and $\hat{\beta}_j/\hat{\alpha}_j < 1$, Lemma~B.1]
+\label{lem:B1}
+Fix $0 \le j < k$ ($k \le n$) and suppose iterates $0 \le i \le j$ and $x_{j+1}$ exist, satisfy $\eta(x_i; A, b) > \varepsilon$, $\hat{E}_i \le \delta_*$, $W_i \le \varepsilon/8$, and recursively $\hat{\beta}_i/\hat{\alpha}_i < 1$, $\hat{\alpha}_i \ge \frac{1}{4}$ for $i < j$. Then:
+\begin{enumerate}[leftmargin=1.5em]
+\item $R_i \ge \varepsilon X_i + \frac{7}{8}\varepsilon > 0$ ($X_i \le R_i/\varepsilon$, $0 \le i \le j$);
+\item $r_j^T p_j \ge \frac{7}{8} R_j^2 > 0$, $V_j \ge \frac{7}{8} R_j > 0$, and $V_i \le 3\sqrt{K} R_i$ ($0 \le i \le j$);
+\item $\frac{1}{4} \le \hat{\alpha}_j \le 8H$;
+\item $\hat{\beta}_j / \hat{\alpha}_j < 1$ strictly.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\textbf{(1)--(2).} Failure gives $R_i \ge \|b - A x_i\|_2 - W_i > \varepsilon X_i + \frac{7}{8}\varepsilon$. At $j = 0$, $r_0^T p_0 = R_0^2 = 1$; for $j \ge 1$, $|r_j^T p_j - R_j^2| \le \hat{\beta}_{j-1}|r_j^T p_{j-1}| + R_j \|h_{j-1}\|_2$, where $\frac{\hat{\beta}_{j-1}\sqrt{Q_{j-1}}}{R_j} = \sqrt{\frac{\hat{\beta}_{j-1}}{\hat{\alpha}_{j-1}}}\sqrt{\frac{1+\theta_{j-1}}{1+\zeta_{j-1}}} \le 2$ and $\frac{\hat{\beta}_{j-1} V_{j-1}}{R_j} \le 9K$ (via $V_{j-1} \le 3\sqrt{K} R_{j-1}$), giving $\frac{\|h_{j-1}\|_2}{R_j} \le 10\omega K$ and $|r_j^T p_j - R_j^2| \le (2\hat{E}_j + 10\omega K)R_j^2 \le \frac{1}{8} R_j^2$. Also $V_i \le \sqrt{K Q_i} \le 3\sqrt{K} R_i$.
+
+\textbf{(3) Upper and lower bounds on $\hat{\alpha}_j$.} If $H = K$, $Q_j \ge V_j^2/K \ge \frac{49}{64K} R_j^2$ gives $\hat{\alpha}_j \le 8K$. If $H = 64/\varepsilon^2$, suppose $\hat{\alpha}_j > 8H = 512/\varepsilon^2$; put $s := \hat{\alpha}_j p_j$ ($S := \|s\|_2 \ge \frac{7}{8}\hat{\alpha}_j R_j$). Then $X_j \le R_j/\varepsilon \le \frac{1}{4} S$, $W_j \le \frac{1}{7} R_j$, $\|g_j\|_2 \le \omega(X_j + S)$, $\|x_{j+1}\|_2 \ge \frac{1}{2} S$, and $A^2 \preceq A \implies \|A s\|_2 \le \hat{\alpha}_j\sqrt{Q_j} \le \sqrt{2\hat{\alpha}_j} R_j$, whence $\eta(x_{j+1}; A, b) \le \frac{R_j + W_j + \|A s\|_2 + \|g_j\|_2}{1 + S/2} \le \frac{5}{\hat{\alpha}_j} + \frac{6}{\sqrt{\hat{\alpha}_j}} + 3\omega < \varepsilon$, contradicting failure. For $\hat{\alpha}_j \ge \frac{1}{4}$, expanding $Q_j$ gives $\frac{Q_j}{R_j^2} \le 1 + (4\hat{E}_j + 60\omega K^{3/2})\frac{\sqrt{Q_j}}{R_j} + 180\omega K^2 < 2$, so $\hat{\alpha}_j \ge \frac{1-\omega}{2} \ge \frac{1}{4}$.
+
+\textbf{(4) Strict monotonicity $\hat{\beta}_j/\hat{\alpha}_j < 1$.} Expanding $R_{j+1}^2 = \|r_j - \hat{\alpha}_j A p_j + f_j\|_2^2$ via $r_j^T A p_j = Q_j - \hat{\beta}_{j-1} p_{j-1}^T A p_j - h_{j-1}^T A p_j$ and dividing by $\hat{\alpha}_j R_j^2$ yields
+\[
+\frac{\hat{\beta}_j}{\hat{\alpha}_j}(1+\zeta_j)^{-1} \le 1 - \frac{1}{\hat{\alpha}_j} + 8\omega + 6\hat{E}_j + 125\omega K \implies \frac{\hat{\beta}_j}{\hat{\alpha}_j} \le 1 - \frac{1}{\hat{\alpha}_j} + 6\hat{E}_j + 130\omega K < 1,
+\]
+since $\hat{\alpha}_j \le 8K$ and $6\hat{E}_j + 130\omega K < \frac{1}{2000 K^2} < \frac{1}{8K}$.
+\end{proof}
+
+\begin{lemma}[Normalized Paige Recurrence, Lemma~B.2]
+\label{lem:B2}
+Suppose $\hat{E}_i \le \delta_*$ and $W_i \le \varepsilon/8$ hold for $0 \le i \le k-1$ ($k \le n$), and failure holds through step $k$. Then, with leading constant $42$\footnote{The constant $42$ emerges naturally as $2 \times 21$ from summing the normalized adjacent-orthogonality recursion; any resemblance to the Answer to the Ultimate Question of Life, the Universe, and Conditioning is purely arithmetic.},
+\[
+\hat{E}_k \le 512^k \cdot \frac{42\omega K^2}{\varepsilon} \cdot \prod_{j=0}^{k-1}\max(\hat{\alpha}_j, 1), \qquad W_k \le 90 k \omega K\left(\frac{1}{\varepsilon} + 8H\sqrt{K}\right) \le \frac{\varepsilon}{8}.
+\]
+\end{lemma}
+\begin{proof}
+At step $j \to j+1$ ($0 \le j < k$), put $\tilde{\omega} := \omega K$:
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+\item \emph{Normalized residuals $|\hat{r}_i^T \hat{r}_{j+1}|$ ($i \le j$):} For $i < j$, substitute $r_i = p_i - \hat{\beta}_{i-1} p_{i-1} - h_{i-1}$ and $\|f_j\|_2/R_{j+1} \le 11\omega K\sqrt{\max(\hat{\alpha}_j,1)/\hat{\beta}_j}$; for $i = j$, cancel $R_j^2 - \hat{\alpha}_j Q_j = -\theta_j R_j^2$, obtaining $|\hat{r}_i^T \hat{r}_{j+1}| \le 24\sqrt{\max(\hat{\alpha}_j,1)/\hat{\beta}_j}\,(\hat{E}_j + \tilde{\omega})$.
+\item \emph{Cross terms $|r_{j+1}^T p_i|/(R_{j+1}\sqrt{Q_i})$:} Similarly bounded by $12\sqrt{\max(\hat{\alpha}_j,1)/\hat{\beta}_j}\,(\hat{E}_j + \tilde{\omega})$.
+\item \emph{$A$-conjugacy $|\hat{v}_i^T A \hat{v}_{j+1}|$ ($j+1 < k$):} Expanding $p_{j+1} = r_{j+1} + \hat{\beta}_j p_j + h_j$ first and substituting $A p_i = \hat{\alpha}_i^{-1}(r_i - r_{i+1} + f_i)$ \emph{only} inside $p_i^T A r_{j+1}$ avoids any $K^{3/2}$ factor: using $\frac{R_i}{\hat{\alpha}_i\sqrt{Q_i}} \le 3$, $\frac{R_{i+1}}{\hat{\alpha}_i\sqrt{Q_i}} \le 2$, $\frac{R_{j+1}}{\sqrt{Q_{j+1}}} \le 2\sqrt{\hat{\alpha}_{j+1}}$, and $\|h_j\|_2 \le 10\omega K R_{j+1}$ yields $|\hat{v}_i^T A \hat{v}_{j+1}| \le 10\sqrt{\hat{\alpha}_{j+1}}\max_{a\le j+1}|\hat{r}_a^T \hat{r}_{j+1}| + 4\sqrt{\hat{\alpha}_{j+1}}\hat{E}_j + 40\sqrt{\hat{\alpha}_{j+1}}\tilde{\omega}$.
+\end{enumerate}
+Using $\hat{\beta}_j < \hat{\alpha}_j$, combining (1)--(3) gives $\hat{E}_{j+1} + \tilde{\omega} \le 512\sqrt{\frac{\max(\hat{\alpha}_j,1)\max(\hat{\alpha}_{j+1},1)}{\hat{\beta}_j}}(\hat{E}_j + \tilde{\omega})$. Unrolling from $\hat{E}_0 = 0$, noting $\prod_{j=s}^{k-1}\hat{\beta}_j^{-1/2} \le \frac{2 R_s}{R_k}$ and $R_s \le 9K$ for $1 \le s \le k-1$ (via Lemma~\ref{lem:B3} at $s-1$, since exact CG on $(\widehat{T}_s, e_1)$ has $\sigma(\widehat{T}_s) \subseteq [\frac{1}{2K}, 2]$), while $R_k > \frac{7}{8}\varepsilon$, establishes the $\hat{E}_k$ bound. Summing $\|w_{j+1} - w_j\|_2 \le \|f_j\|_2 + \|g_j\|_2$ with $R_j \le 9K$, $X_j \le R_j/\varepsilon$, $V_j \le 3\sqrt{K}R_j$ proves $W_k \le 90 k\omega K(\varepsilon^{-1} + 8 H\sqrt{K}) \le \varepsilon/8$.
+\end{proof}
+
+\subsection{Jacobi Containment, Scalar \texorpdfstring{$\ell_{1/3}$}{l\_(1/3)} Lemma, and Filtered Spectral Counting}
+
+While Lemma~\ref{lem:B2} reveals that orthogonality decays at rate $\prod_{j=0}^{k-1}\max(\hat{\alpha}_j, 1)$, we must bound that product by the smaller of $\varepsilon^{-2/3}$ (via a pure real-variable Hardy--dyadic argument) and the filtered Chebyshev count on $J_k$.
+
+\begin{lemma}[Tridiagonal $LDL^T$ Matrix $\widehat{T}_k$ and Weyl Containment, Lemma~B.3]
+\label{lem:B3}
+Let $\widehat{T}_k \in \R^{k\times k}$ be symmetric tridiagonal with diagonal $\hat{\alpha}_j^{-1} + \hat{\beta}_{j-1}\hat{\alpha}_{j-1}^{-1}$ and subdiagonal $-\sqrt{\hat{\beta}_j}/\hat{\alpha}_j$. Under $\hat{E}_k \le \delta_*$:
+\begin{enumerate}[leftmargin=1.5em]
+\item $\widehat{T}_k = L_k\operatorname{diag}(\hat{\alpha}_0^{-1}, \dots, \hat{\alpha}_{k-1}^{-1})L_k^T \succ 0$ ($L_k$ unit lower bidiagonal with $-\sqrt{\hat{\beta}_{j-1}}$);
+\item $\widehat{R}_k := [\hat{r}_0, \dots, \hat{r}_{k-1}]$ satisfies $\|\widehat{R}_k^T \widehat{R}_k - I_k\|_2 \le k\hat{E}_k \le \frac{1}{100 K^2}$ and $\|\widehat{R}_k^T A \widehat{R}_k - \widehat{T}_k\|_2 \le \frac{1}{100 K}$, forcing $\sigma(\widehat{T}_k) \subseteq [\frac{1}{2K}, 2]$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Direct multiplication verifies (1). Expanding $\hat{r}_a^T A \hat{r}_b$ via $r_a = p_a - \hat{\beta}_{a-1} p_{a-1} - h_{a-1}$ matches $(\widehat{T}_k)_{a,b}$ within $100(\hat{E}_k + \omega K)$ entrywise (using $\frac{\sqrt{Q_i}}{R_i} \le 2$, $\frac{\hat{\beta}_{i-1}\sqrt{Q_{i-1}}}{R_i} \le 2$, and $\frac{\|h_{i-1}\|_2}{R_i} \le 10\omega K$), whence $\|\widehat{R}_k^T A \widehat{R}_k - \widehat{T}_k\|_2 \le \|\widehat{R}_k^T A \widehat{R}_k - \widehat{T}_k\|_F \le 100 k(\hat{E}_k + \omega K) < \frac{1}{100 K}$. Since Rayleigh quotients of $\widehat{R}_k^T A \widehat{R}_k$ lie in $[\frac{1}{K}(1 - k\hat{E}_k), 1 + k\hat{E}_k]$, Weyl's inequality forces $\sigma(\widehat{T}_k) \subseteq [\frac{1}{2K}, 2]$.
+\end{proof}
+
+\begin{intuitionbox}
+\textbf{How Lemma~\ref{lem:L13} tames huge step lengths $\alpha_j$.} The failure inequality $\|x_m\|_2 \le R_m/\varepsilon$ translates via the nearly orthogonal basis $\widehat{R}_m$ into the quadratic tail constraint \textbf{(S3)} below: large steps $\alpha_j R_j^2$ can occur only sparingly, weighted inversely by $R_i^2$. Splitting the timeline at the global minimum $R_{m_*}$ and slicing values into dyadic bands turns \textbf{(S3)} into an $\ell_{1/3}$ bound independent of $K$ and $n$.
+\end{intuitionbox}
+
+\begin{lemma}[Scalar $\ell_{1/3}$ Lemma and Step-Length Product Bound]
+\label{lem:L13}
+Suppose positive sequences $(R_m)_{m=0}^k$ ($R_0 = 1$) and $(\alpha_j)_{j=0}^{k-1}$ satisfy for all $0 \le j < k$ and $1 \le m \le k$ (with $\tilde{\varepsilon} := \varepsilon/2$):
+\textbf{(S1)} $\alpha_j \ge \frac{1}{4}$; \quad
+\textbf{(S2)} $R_{j+1}^2 \le 2\alpha_j R_j^2$; \quad
+\textbf{(S3)} $R_m \ge \tilde{\varepsilon}$ and $\sum_{i=0}^{m-1} \frac{1}{R_i^2}(\sum_{j=i}^{m-1}\alpha_j R_j^2)^2 \le \frac{R_m^2}{\tilde{\varepsilon}^2}$.
+Then $\sum_{j=0}^{k-1} \alpha_j^{1/3} \le C_{\ell}\tilde{\varepsilon}^{-2/3}$ ($C_{\ell} \le 550$), and consequently
+\[
+\sum_{j=0}^{k-1} \ln\max(\alpha_j, 1) \le 3 k \ln\!\left(1 + \frac{C_{\ell}}{k\tilde{\varepsilon}^{2/3}}\right) = 3 k \ln\!\left(1 + \frac{2^{2/3} C_{\ell}}{(k^{3/2}\varepsilon)^{2/3}}\right).
+\]
+\end{lemma}
+\begin{proof}
+We assemble the $\ell_{1/3}$ bound in three stages.
+
+\textbf{Stage 1 (Single-level Hardy--dyadic claim).} If $y_1, \dots, y_N \ge \frac{1}{4}$ obey $\sum_{a=1}^N(\sum_{b=a}^N y_b)^2 \le S^2$ ($S \ge 1$), then $\sum_{a=1}^N \frac{(N-a+1)^2}{16} \le S^2 \implies N \le 4 S^{2/3}$, while averaging over $a = 1, \dots, b$ yields $\sum_{c=b}^N y_c \le S/\sqrt{b}$. Applying H\"older's inequality across dyadic blocks $2^m \le b < 2^{m+1}$ gives
+\[
+\sum_{b=1}^N y_b^{1/3} \le \sum_{2^m \le 4 S^{2/3}} 2^{2m/3}\bigl(S\, 2^{-m/2}\bigr)^{1/3} \le 7 S^{2/3} \le 12 S^{2/3}.
+\]
+(If $S < 1$, $y_b \ge \frac{1}{4}$ already forces $N \le 3$ and $\sum y_b^{1/3} \le 3 S^{1/3}\cdot 2^{2/3} \le 12$.)
+
+\textbf{Stage 2 (Before the global residual minimum $m_*$).} Pick $m_* \in \{0, \dots, k\}$ minimizing $R_m$, and for $\ell \ge 0$ put $L_\ell^{\mathrm{left}} := \{j < m_* : 2^\ell R_{m_*} \le R_j < 2^{\ell+1} R_{m_*}\}$. Restricting \textbf{(S3)} at $m = m_*$ to $i \in L_\ell^{\mathrm{left}}$ gives $\sum_a(\sum_{b\ge a}\alpha_{j_b})^2 \le 4\cdot 2^{-2\ell}\tilde{\varepsilon}^{-2}$. Applying Stage~1 and summing geometrically over $\ell \ge 0$ yields $\sum_{j < m_*} \alpha_j^{1/3} \le 52 \tilde{\varepsilon}^{-2/3}$.
+
+\textbf{Stage 3 (After $m_*$, via suffix minima).} Define the nondecreasing suffix minimum $M_j := \min_{j < m \le k} R_m =: R_{\mu(j)}$ ($m_* \le j \le k-1$). Its level sets $B_\ell := \{j \in [m_*, k-1] : 2^\ell R_{m_*} \le M_j < 2^{\ell+1} R_{m_*}\}$ are strictly ordered ($i < j$ for $i \in B_{\ell'}, j \in B_\ell, \ell' < \ell$), and every interior index $j \in B_\ell' := B_\ell \setminus \{\min B_\ell\}$ satisfies $R_j \ge M_{\min B_\ell} \ge 2^\ell R_{m_*}$.
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+\item \emph{Level-entry boundaries $j_0(\ell) := \min B_\ell$ ($\ell \ge 1$):} Let $j_* := \min\{j \ge m_* : M_j \ge 2^\ell R_{m_*}\} \le j_0(\ell)$, so $R_{j_*} < 2^\ell R_{m_*} \le R_{j_*+1}$. Applying \textbf{(S3)} at $m = \mu(j_0(\ell))$ with $i = m_*$ and \textbf{(S2)} forces $2^\ell \le 4\tilde{\varepsilon}^{-1}$ and $\alpha_{j_0(\ell)} \le 2^{\ell+1}\tilde{\varepsilon}^{-1}$, summing to $\sum_{B_\ell \neq \emptyset}\alpha_{j_0(\ell)}^{1/3} < 10\tilde{\varepsilon}^{-2/3}$.
+\item \emph{Single-band slices $B_{\ell,d}' := \{j \in B_\ell' : 2^{\ell+d} R_{m_*} \le R_j < 2^{\ell+d+1} R_{m_*}\}$ ($d \ge 0$):} Restricting \textbf{(S3)} at $m = \mu(\max B_{\ell,d}')$ to $B_{\ell,d}'$ yields $\sum_a(\sum_{b\ge a}\alpha_{j_b})^2 \le 16\cdot 2^{-2d}\tilde{\varepsilon}^{-2}$, whence $|B_{\ell,d}'| \le 11\cdot 2^{-2d/3}\tilde{\varepsilon}^{-2/3}$ and $\sum_{B_{\ell,d}'}\alpha_j^{1/3} \le 31\cdot 2^{-2d/3}\tilde{\varepsilon}^{-2/3}$.
+\item \emph{Inter-level coupling across $\ell$:} Fix $d \ge 0$, put $\tilde{p}_\ell := 2^{2d/3}|B_{\ell,d}'|\tilde{\varepsilon}^{2/3} \le 11$, and put
+\[
+\tilde{q}_\ell := 2^{2d/3}\!\left(\sum_{j \in B_{\ell,d}'}\alpha_j\right)\tilde{\varepsilon}^{2/3}.
+\]
+For $\ell' < \ell$ with $B_{\ell',d}', B_{\ell,d}' \neq \emptyset$, strict ordering puts every $i \in B_{\ell',d}'$ ahead of every $j \in B_{\ell,d}'$, so \textbf{(S3)} at $m = \mu(\max B_{\ell,d}')$ gives
+\[
+\tilde{p}_{\ell'}\tilde{q}_\ell^2 \le 16\cdot 2^{-2(\ell-\ell')}, \qquad \tilde{p}_{\ell'}\tilde{p}_\ell^2 \le 256\cdot 2^{-2(\ell-\ell')}.
+\]
+Partitioning into (i) $\tilde{q}_\ell \le 1$ (dyadic buckets $S_m = \{\ell : 11\cdot 2^{-(m+1)} < \tilde{p}_\ell \le 11\cdot 2^{-m}\}$ satisfy $|S_m| \le \frac{3}{2}m + 1$, summing to $\le 122$) and (ii) $\tilde{q}_\ell > 1$ (dyadic buckets $2^r < \tilde{q}_\ell \le 2^{r+1}$: bounding $\ell' < \ell_{\mathrm{last}}(r)$ via $\tilde{p}_{\ell'} \le 16\cdot 2^{-2r - 2(\ell_{\mathrm{last}}(r) - \ell')}$, all $\ell_* = \ell_{\mathrm{last}}(r)$ for $r < r_{\max}$ via $\tilde{p}_{\ell_*} \le 16\cdot 2^{-2(r+1)}$, and the unique $r_{\max}$ level via Step~2's $31$, summing to $\le 48$), and summing over $d \ge 0$ produces $\sum_{j=m_*}^{k-1}\alpha_j^{1/3} \le 480\tilde{\varepsilon}^{-2/3}$.
+\end{enumerate}
+Adding Stages~2 and 3 bounds $\sum_{j=0}^{k-1}\alpha_j^{1/3} \le 550\tilde{\varepsilon}^{-2/3}$, and Jensen's inequality on $\max(\alpha_j,1)^{1/3} \le 1 + \alpha_j^{1/3}$ completes the lemma.
+\end{proof}
+
+\begin{intuitionbox}
+\textbf{Why spectral counting caps $\prod \hat{\alpha}_j$.} Because $J_k = L_k D_k L_k^T$ has unit lower-triangular $L_k$, we have $\prod_{j=0}^{k-1} \hat{\alpha}_j = \det(J_k)^{-1} = \prod_{i=1}^k \theta_i^{-1}$. Too many tiny eigenvalues $\theta_i \le t$ would leave enough polynomial degree $k - 1$ to annihilate all $\theta_i > t$ outright and crush $[1/(2K), t]$ with a filtered Chebyshev polynomial---forcing backward error below $\varepsilon$ and contradicting failure.
+\end{intuitionbox}
+
+\begin{lemma}[Filtered-Chebyshev Spectral Counting on $J_k$, Lemma~B.4+]
+\label{lem:B4p}
+Under Lemmas~\ref{lem:B1}--\ref{lem:B3} at step $k \le n$ with $\|\delta x_m\|_2 \le \frac{R_m}{4\varepsilon}$ ($0 \le m \le k$) in $x_m = \sum_{i=0}^{m-1} R_i^{-1}(\sum_{a=i}^{m-1}\hat{\alpha}_a R_a^2)\hat{r}_i + \delta x_m$, the Jacobi matrix $J_k = L_k D_k L_k^T$ of Lemma~\ref{lem:Fp1} satisfies $\det(J_k)^{-1} = \prod_{j=0}^{k-1}\hat{\alpha}_j$, $\sigma(J_k) \subseteq [\frac{1}{2K}, 2]$ (distinct eigenvalues $\theta_1 < \dots < \theta_k$), and for all $t \in [\frac{1}{2K}, 2]$:
+\[
+N_k(t) := \#\{1 \le i \le k : \theta_i \le t\} \le 1 + 4\sqrt{2 K t}\,\ln\!\left(3 + \frac{\sqrt{n}}{\varepsilon K}\right).
+\]
+\end{lemma}
+\begin{proof}
+Conjugating $J_k$ by $\widetilde{D} := \operatorname{diag}(1, -1, \dots, (-1)^{k-1})$ gives $\|\widetilde{D} J_k \widetilde{D} - \widehat{T}_k\|_2 \le 6\omega \ll \frac{1}{10K}$, so $\sigma(J_k) \subseteq [\frac{1}{2K}, 2]$ by Lemma~\ref{lem:B3}. By Lemma~\ref{lem:Fp1}(3) ($V_k := [\hat{r}_0, -\hat{r}_1, \dots, (-1)^{k-1}\hat{r}_{k-1}]$, $\|V_k^T V_k - I_k\|_2 \le \frac{1}{100}$), exact CG iterates $\tilde{x}_m^{(J)}$ on $(J_k, e_0)$ obey $V_k\tilde{x}_m^{(J)} = x_m - \delta x_m$, whence $0.99(\|\tilde{x}_m^{(J)}\|_2 + 1) \le X_m + \frac{R_m}{4\varepsilon} + 0.99 \le \frac{3 R_m}{2\varepsilon}$ and $\frac{R_m}{\|\tilde{x}_m^{(J)}\|_2 + 1} > \frac{2}{5}\varepsilon$ ($0 \le m \le k-1$).
+
+If $d := N_k(t) - 1 < 4\sqrt{2Kt}$, the claim is trivial; assume $d \ge 4\sqrt{2Kt}$ (forcing $N_k(t) \ge 5$, $\kappa_t := 2Kt > 1$). With $m := \lfloor \frac{1}{2}\sqrt{\kappa_t}\rfloor$, $j_1 := 2m$, $j_2 := d - j_1 \ge 3\sqrt{\kappa_t}$, and $\mu_t := \kappa_t^{-1}$, consider the degree-$(k-1)$ filter
+\[
+p(\lambda) := \left(\prod_{\theta_i > t}\Bigl(1 - \frac{\lambda}{\theta_i}\Bigr)\right)\left(\frac{U_m(1-\lambda/t)}{m+1}\right)^2 \frac{T_{j_2}\!\left(\frac{1+\mu_t - 2\lambda/t}{1-\mu_t}\right)}{T_{j_2}\!\left(\frac{1+\mu_t}{1-\mu_t}\right)},
+\]
+which obeys $\|\tilde{r}_{k-1}^{\mathrm{MR}}\|_2 \le \|p(J_k)e_0\|_2 \le \frac{4}{K} e^{-2 j_2/\sqrt{2Kt}}\|\tilde{x}_*^{(J)}\|_2 =: B$ ($\tilde{x}_*^{(J)} := J_k^{-1} e_0$). Picking minimal $t_1 \le t_2 \le k-1$ with $\|\tilde{r}_{t_1}^{\mathrm{MR}}\|_2 \le 2B$ and $\|\tilde{r}_{t_2}^{\mathrm{MR}}\|_2 \le B$, the Cullum--Greenbaum identity $\sum_{m=t_1}^{t_2} R_m^{-2} = \|\tilde{r}_{t_2}^{\mathrm{MR}}\|_2^{-2} - \|\tilde{r}_{t_1-1}^{\mathrm{MR}}\|_2^{-2} > \frac{3}{4 B^2}$ yields $m \in \{t_1, \dots, t_2\}$ with $R_m < \frac{2}{\sqrt{3}}\sqrt{k}\, B$. By Hestenes--Stiefel monotonicity on $(J_k, e_0)$, $\|\tilde{x}_m^{(J)}\|_2 \ge \|\tilde{x}_{t_1}^{(J)}\|_2 \ge \|\tilde{x}_{t_1}^{\mathrm{MR}}\|_2 \ge \|\tilde{x}_*^{(J)}\|_2 - 4KB \ge \frac{3}{4}\|\tilde{x}_*^{(J)}\|_2$, so
+\[
+\frac{2}{5}\varepsilon < \frac{R_m}{\|\tilde{x}_m^{(J)}\|_2 + 1} < \frac{7\sqrt{n}}{K} e^{-2(d - \sqrt{2Kt})/\sqrt{2Kt}} \implies d \le \sqrt{2Kt}\left(1 + \frac{1}{2}\ln(18 x)\right) < 4\sqrt{2Kt}\ln(3 + x)
+\]
+where $x := \frac{\sqrt{n}}{\varepsilon K}$ (since $(3+x)^4 \ge 256 x > 18 e^2 x$ by AM--GM).
+\end{proof}
+
+\subsection{Completing the Global Upper Bound (Theorem~B+)}
+
+With every analytical piece in place, the non-circular bootstrap closes without appealing to any double-sized Lanczos matrix, culminating in $n + 1$ nearly orthogonal unit vectors inside $\R^n$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:global}(3) (Theorem~B+)]
+For $n \ge 3\,m_*(K, \varepsilon)$, Theorem~F++ (Section~\ref{sec:Fpp}) already gives $O(\log_2(nK/\varepsilon))$. Assume henceforth $2 \le n < 3\,m_*(K, \varepsilon)$.
+
+\textbf{Step 1 (Precision budget and unrolled iterate drift).} Set $L_{\mathrm{new}} := \ln(3 + \frac{\sqrt{n}}{\varepsilon K}) > 1$, $B_n := \min\{n^{-3/2}\varepsilon^{-1},\, K L_{\mathrm{new}}^2/n^2\}$, and pick
+\[
+p := \left\lceil 100\log_2\frac{nK}{\varepsilon} + 30 n\log_2(2 + B_n) + 100\right\rceil.
+\]
+Then $\omega \le (\frac{\varepsilon}{nK})^{80} \ll \delta_* \min\{1, \frac{\varepsilon^4}{10^7 K^{11/2}}\}$, and unrolling $x_m, p_m$ via Lemma~\ref{lem:B1} bounds $\|\delta x_m\|_2 \le 2\cdot 10^5 n^2 K^{11/2} \omega / \varepsilon^2 \le \frac{R_m}{4\varepsilon}$. Suppose for contradiction that every iterate $x_0, \dots, x_n$ fails $\eta(x_i) \le \varepsilon$.
+
+\textbf{Step 2 (Non-circular induction $k-1 \to k$ through step $k = n$).} We induct on $k \in \{1, \dots, n\}$ that $x_0, \dots, x_k$ exist with $R_i > \frac{7}{8}\varepsilon > 0$, $\hat{E}_i \le \delta_*$, $W_i \le \varepsilon/8$ ($0 \le i \le k$), and $\frac{1}{4} \le \hat{\alpha}_i \le 8H$, $\hat{\beta}_i < \hat{\alpha}_i$ ($0 \le i < k$). From step $k-1$ to $k$: since $r_{k-1} \neq 0$ and $W_{k-1} \le \varepsilon/8$, Lemma~\ref{lem:B1} at $j = k - 1$ gives $p_{k-1} \neq 0$, $\hat{d}_{k-1} > 0$, existence of $(x_k, r_k)$, and $\frac{1}{4} \le \hat{\alpha}_{k-1} \le 8H$. First, $w_k = w_{k-1} - A g_{k-1} - f_{k-1}$ gives $W_k \le 90 k\omega K(\varepsilon^{-1} + 8 H\sqrt{K}) \le \varepsilon/8$, so failure of $x_k$ forces $R_k > \frac{7}{8}\varepsilon > 0$ (making $\hat{\rho}_k > 0$ and $\hat{\beta}_{k-1} < \hat{\alpha}_{k-1}$ valid by Lemma~\ref{lem:B1}(4)).
+
+At $k = 1$, Lemma~\ref{lem:B2} immediately gives $\hat{E}_1 \le 512\frac{42\omega K^2}{\varepsilon}(8K) \le \delta_*$. For $k \ge 2$, set $k' := k - 1 \ge 1$. Hypotheses \textbf{(S1)--(S3)} of Lemma~\ref{lem:L13} hold through $k'$ (with \textbf{(S3)} supplied by Lemma~\ref{lem:B4p}'s $\|\widehat{R}_{k'}^T \widehat{R}_{k'} - I_{k'}\|_2 \le \frac{1}{100}$ and $X_m \le R_m/\varepsilon$), yielding $\sum_{j=0}^{k'-1}\ln\max(\hat{\alpha}_j, 1) \le 3 k'\ln(1 + \frac{2^{2/3}C_\ell}{k'\varepsilon^{2/3}})$. Concurrently, integrating $N_{k'}(t)/t$ against $\sigma(J_{k'}) \subseteq [\frac{1}{2K}, 2]$ with cutoff $t_{**} := \min\{2, \frac{(k')^2}{32 K L_{\mathrm{new}}^2}\}$ (Lemma~\ref{lem:B4p}) gives $\ln\prod_{j=0}^{k'-1}\max(\hat{\alpha}_j,1) \le k'\ln 4 + \ln(4K) + 2k' + k'\ln(2 + \frac{64 K L_{\mathrm{new}}^2}{(k')^2})$.
+
+\textbf{Step 3 (Dual minimum and Gershgorin rank contradiction).} Putting $u_{k'} := n/k' \ge 1$, both branches force $B_n > \frac{1}{9}$ (indeed, $n < 3\varepsilon^{-2/3} \implies n^{-3/2}\varepsilon^{-1} > \frac{1}{9}$, and $K < n^2 \implies L_{\mathrm{new}} > \frac{n}{3\sqrt{K}} \implies \frac{K L_{\mathrm{new}}^2}{n^2} > \frac{1}{9}$, whence $\ln(2 + B_n) > \ln\frac{19}{9} > \frac{2}{e}$). Taking the minimum of both product bounds yields
+\[
+k'\ln\!\left(2 + \min\!\left\{\frac{u_{k'}^{3/2}}{n^{3/2}\varepsilon},\; \frac{u_{k'}^2 K L_{\mathrm{new}}^2}{n^2}\right\}\right) \le \frac{n}{u_{k'}}\ln\bigl(u_{k'}^2(2 + B_n)\bigr) \le 2 n \ln(2 + B_n).
+\]
+Consequently $512^k \frac{42\omega K^2}{\varepsilon} (\prod_{j=0}^{k'-1}\max(\hat{\alpha}_j, 1))(8K) \le \delta_*$, closing Lemma~\ref{lem:B2} at step $k$ without circularity. Reaching $k = n$ leaves $|\hat{r}_a^T \hat{r}_b| \le \hat{E}_n \le \delta_* < \frac{1}{n}$ for all $0 \le a < b \le n$; by Gershgorin's disk theorem, the $(n+1)\times(n+1)$ Gram matrix of $\hat{r}_0, \dots, \hat{r}_n \in \R^n$ is strictly positive definite, a rank-$(n+1)$ contradiction in $\R^n$.
+\end{proof}
+
+% ==============================================================================
+\section{The Lower Bound: Hijacking Termination with Twin Outliers}
+\label{sec:Hplus}
+
+Why does $\PCG$ actually need $\Omega(n\log_2(2 + U_{\mathrm{term}}))$ bits anywhere below $n \le \frac{1}{15}\,m_*(K,\varepsilon)$? The culprit is a delicate adversarial mechanism: take a slow model system $(M_s + \mu I_s)\oplus [T]$, adjoin an imperceptibly close ``phantom twin'' eigenvalue $T' = T + \tau$ with tiny weight $\sigma \sim u^2$, run \emph{exact} CG on the $(n+1)$-dimensional expanded system $H$, and project linearly back down to $\R^n$! To floating-point CG, $T$ and $T'$ are indistinguishable within rounding noise $u$, so at step $n$ CG spends one polynomial root neutralizing the outlier pair $\{T, T'\}$ instead of eliminating the dense bulk $M_s$ (Figure~\ref{fig:hijack}). Paradoxically, $T = 6$---at once the smallest perfect number and the smallest non-power-of-two outlier with a 2-bit mantissa---drives a strictly stronger projected peak ($0.491$) than its cleaner neighbor $T = 8$ ($0.443$).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_two_outlier_hijack.pdf}
+\caption{\textbf{The two-outlier finite-termination hijack.} \emph{(a)} Computed exact CG trajectories ($s = 40, T = 6, \mu = 0, u = 2^{-14}$): whereas exact CG on $A = M_{40} \oplus [6]$ collapses to $\eta_n = 0$ at step $n = 41$, the $Q$-projected trajectory from $H = M_{40} \oplus [6] \oplus [6+\tau]$ stalls stubbornly above Theorem~H.1+'s lower bound $0.0337\,s^{-3/2}$. \emph{(b)} Spectral mechanism: $u$-rounded matrix-vector products cannot resolve separation $\tau = u^2/(1024 n)$ inside the twin outlier pair.}
+\label{fig:hijack}
+\end{figure}
+
+\subsection{Realizable Two-Outlier Trajectories down to \texorpdfstring{$T = 6$}{T = 6} (Theorem~H.1+)}
+
+We construct our concrete hard trajectory using exact dyadic parameters ($T \in \{6\} \cup \{2^r : r \ge 3\}$ and 4-bit dyadic shifts $\mu$) so that every entry of $(A, b)$ fits strictly inside $p$ binary mantissa bits.
+
+\begin{theorem}[Realizable $T=6$ and Dyadic Two-Outlier CG Trajectory, Theorem~H.1+]
+\label{thm:H1p}
+Set $n_0 := 1000$, $c_1 := \frac{1}{8}$, $M_s := \operatorname{tridiag}(-1, (1, 2, \dots, 2), -1) \in \R^{s\times s}$, and $g(y) := \frac{y - 2 + \sqrt{y(y-4)}}{2}$. For every $n \ge n_0$ ($s := n-1$), $T \in \{6\} \cup \{2^r : r \ge 3\}$, and 4-bit dyadic shift $\mu \in \{0\} \cup \{(1 + k/8)2^{-q} : 0 \le k \le 7, q \ge 7\} \subset [0, 2^{-6}]$, put $L_T := \ln g(T - 2^{-6}) > 0$, $a_T := \frac{L_T}{16\ln 2}$, $p := \lfloor a_T s \rfloor$, and $u := 2^{-p}$. Then $A := (M_s + \mu I_s) \oplus [T] \in \R^{n\times n}$ and $b := (e_1, 1)^T \in \R^n$ admit a scalar relative-error sequence at precision $p$ avoiding breakdown through step $n$ for which every $0 \le j \le n$ obeys ($D_s := \det(M_s + \mu I_s) \le e^{s\sqrt{\mu}}$)
+\[
+\eta(x_j; A, b) = \frac{\|b - A x_j\|_2}{T\|x_j\|_2 + \sqrt{2}} \ge \frac{c_1}{T D_s \min(s^{3/2},\, \mu^{-3/4})},
+\]
+and $\eta(x_j; A, b) \ge 0.0337\, s^{-3/2}$ at $T = 6, \mu = 0$ (where $D_s = 1$, $\mu^{-3/4} := \infty$).
+\end{theorem}
+\begin{proof}
+Since $T - \mu \ge 6 - 2^{-6} = 5.984375$, $g(5.984375) > 3.7152$ gives $L_6 > 1.3124$, $a_6 > 0.1183$, and $p \ge 118$ at $n = 1000$, so $u T^4 n^5 \le 2^{-57} \ll 1$ uniformly over $T \in \{6\} \cup \{2^r : r \ge 3\}$. Put $\sigma := u^2 e^{-2s\sqrt{\mu}}$, $\tau := \frac{u^2}{1024 n}$, $T' := T + \tau$, $H := B \oplus [T] \oplus [T']$ ($B := M_s + \mu I_s$), and $b^\sharp := (e_1, 1, \sigma)^T$. Run \emph{exact} CG on $(H, b^\sharp)$, producing iterates $x_j^\sharp = (x_{j,\mathrm{lo}}^\sharp, a_j^x, c_j^x)^T$, residuals $r_j^\sharp = q_j(H) b^\sharp = (z_j, a_j, c_j)^T$ ($h_j := \|r_j^\sharp\|_2$), and directions $p_j^\sharp = (z_j^p, A_j, C_j)^T$ ($0 \le j \le n = s+1$).
+
+\textbf{Step 1 (Path polynomials).} Put $P_d(t) := \det(B_{1:d,1:d} - t I_d)$ ($P_0 = 1$, $P_1 = 1+\mu-t$, $P_d = (2+\mu-t)P_{d-1} - P_{d-2}$), so $P_d(B)e_1 = e_{d+1}$ ($d < s$) and $P_s(B)e_1 = 0$. At $t = 0$, $D_d := P_d(0) = \frac{\cosh((d+1/2)v)}{\cosh(v/2)} \le e^{dv} \le e^{d\sqrt{\mu}}$ ($\cosh v = 1 + \mu/2$). On $[T, T']$, $U_d(t) := (-1)^d P_d(t) = \frac{g^{d+1} - g^{-d}}{g-1}$ ($g = g(t-\mu) \ge 3.715$) satisfies
+\[
+g^d \le U_d(t) \le 1.37\, g^d, \qquad |P_d'(t)| \le C(d+1)g^d, \qquad \frac{P_d(T')}{P_d(T)} \le 1.001 \le 2,
+\]
+and $\sigma \tau U_s(T) \ge \frac{e^{s L_T / 2}}{1024 n} \ge 100 T$ (since $u \ge e^{-s L_T/16}$, $U_s(T) \ge e^{s L_T}$, $2\sqrt{\mu} \le \frac{1}{4} < \frac{L_T}{4}$).
+
+\textbf{Step 2 (Lower bound $h_j \ge 0.187 / D_s$).} Write $z_j = \sum_{d=0}^{s-1} l_d e_{d+1}$. For $0 \le d < \min(j, s)$, orthogonality $r_j^\sharp \perp P_d(H) b^\sharp$ forces $l_d = -a_j P_d(T) - \sigma c_j P_d(T')$. On $[T, T']$, $R_k(t) := U_{k-1}(t)/U_k(t)$ obeys $\frac{1}{T} < R_1 < R_k < r := 0.272$ and $\frac{1}{T^2} \le -R_k'(t) \le \frac{r^2}{1-r^2}$ (ratio $\le 2$ across $[T, T']$ for all $T \in \{6\} \cup \{2^r : r \ge 3\}$). For any two-mode linear combination $f_d = A_1 U_d(T) + A_2 U_d(T')$ ending at $m \ge 1$, defining $F_\ell(t) := U_{m-\ell}(t)/U_m(t) = \prod_{i=0}^{\ell-1} R_{m-i}(t)$ yields the exact Lagrange path identity:
+\begin{align*}
+f_{m-\ell} &= f_m F_\ell(T) + \bigl(f_{m-1} - f_m R_m(T)\bigr)\frac{F_\ell(T') - F_\ell(T)}{R_m(T') - R_m(T)}, \\
+|F_\ell(t)| &\le r^\ell, \qquad \left|\frac{F_\ell(T') - F_\ell(T)}{R_m(T') - R_m(T)}\right| \le 2\ell r^{\ell-1}.
+\end{align*}
+By Cauchy--Schwarz, $\sum_{d=0}^m |f_d| \le 4.48\sqrt{f_m^2 + f_{m-1}^2}$ and $\sum_{d<s}|l_d| \le 4.59 h_j$. If $j < s$, $1 = q_j(0) = \sum_{d=0}^j l_d D_d \le 4.59 D_s h_j$. If $j \in \{s, s+1\}$, write $q_j(t) = \sum_{d<s} l_d P_d(t) + P_s(t)[v_j + w_j(t-T)]$ ($w_s = 0$) and $F(t) := \sum_{\ell=1}^s (-1)^\ell l_{s-\ell} F_\ell(t)$, giving $|F(t)| < 0.283 h_j$, $|F'(t)| < 0.093 h_j$ (and $\le \frac{2.2}{T^2}h_j$ for $T \ge 8$), $|v_j| \le 0.284 h_j$, and (using $\sigma\tau U_s(T) \ge 100 T$)
+\[
+T|w_{s+1}| \le \frac{T|c_{s+1}|}{\sigma\tau U_s(T')} + \frac{2\sigma^2 T h_{s+1}}{\sigma\tau U_s(T)} + T\sup|F'| < 0.58\, h_{s+1}.
+\]
+Thus $1 = q_j(0) = \sum_{d<s} l_d D_d + D_s(v_j - T w_j) < 5.35 D_s h_j$, yielding $h_j \ge 0.187/D_s$ for all $0 \le j \le n$.
+
+\textbf{Step 3 ($Q$-projection onto an admissible finite-precision trajectory).} Let $g_0 := g(T - \mu) \ge 3.715$. From $(z_j)_j + a_j P_{j-1}(T) + \sigma c_j P_{j-1}(T') = 0$ ($1 \le j \le s$), $|a_j| \le (g_0^{-(j-1)} + 2\sigma) h_j \le (T g_0^{-j} + 2\sigma) h_j$ ($|a_j| < 0.270 h_j$ for all $2 \le j \le s$, while $|a_{s+1}| \le 2\sigma h_{s+1}$). Meanwhile $|c_0| = \sigma$, $|c_1| \le 2\sigma h_1$, and for $0 \le j \le s$, $|c_j| \le \sigma(|a_j| + \tau \sup_{[T,T']}|q_j'(t)|) \le \sigma(|a_j| + C\tau(j+1)g_0^j h_j)$. Because $|i-j| \le 1$ keeps $g_0^{-i} g_0^j \le T$ and $T g_0^{-s} < \sigma$, every pair $|i - j| \le 1$ obeys $|a_i c_j| \le C\sigma T^2 h_i h_j$.
+
+By $H$-energy optimality, $h_i^2 \le T'\|b^\sharp\|_{H^{-1}}^2 \le T'(s + 1) \le 2 T n$. Using $\|p_i^\sharp\|_2^2 = h_i^4 \sum_{a=0}^i h_a^{-2}$ and Step~2 gives $(\alpha_i^\sharp)^{-1} = \frac{d_i^\sharp}{h_i^2} \le T' h_i^2 \sum_{a=0}^i h_a^{-2} \le 60 T^2 n^2 D_s^2$. Moreover, $H$-energy monotonicity and $\lambda_{\min}(H) \ge \lambda_{\min}(M_s) > \frac{1}{n^2}$ give $h_{i+1}^2 \le T'\|r_{i+1}^\sharp\|_{H^{-1}}^2 \le T'\|r_i^\sharp\|_{H^{-1}}^2 \le T'\lambda_{\min}(H)^{-1} h_i^2 \le 2 T n^2 h_i^2$, so $h_{i+1} \le \sqrt{2T}\, n\, h_i$. From $(a_i - a_{i+1})(c_i - c_{i+1}) = (\alpha_i^\sharp)^2 T T' A_i C_i$, we conclude
+\[
+\frac{|A_i C_i|}{d_i^\sharp} = (\alpha_i^\sharp)^{-1}\frac{|(a_i - a_{i+1})(c_i - c_{i+1})|}{T T' h_i^2} \le C\sigma D_s^2 T^3 n^4 \le C u^2 T^3 n^4 \qquad (\sigma D_s^2 \le u^2).
+\]
+Choosing $\theta \in [1 - \frac{u}{128}, 1 + \frac{u}{128}]$ avoiding the $\le n$ bad intervals $\{|\theta + A_i/C_i| < \frac{u}{1024 n}\}$ and putting $Q(z, a, c) := (z, \frac{a+\theta c}{1+\theta\sigma})^T$ reproduces $(x_j, r_j, p_j) = (Q x_j^\sharp, Q r_j^\sharp, Q p_j^\sharp)$ identically ($0 \le j \le n$) under admissible scalar errors: $|\delta_{\mathrm{prod}}| = \frac{|\theta|\tau|C_i|}{T|A_i + \theta C_i|} < u$ on row $n$ of $w_i = \fl(A p_i)$; final addition errors $\le \frac{u}{30} + C u^2 T^3 n^5 < u$ in $\hat{\rho}_i = \fl(r_i^T r_i)$ and $\hat{d}_i = \fl(p_i^T w_i)$; and $\delta = 0$ elsewhere.
+
+\textbf{Step 4 (Numerator and Hestenes--Stiefel denominator bounds).} Writing $b - A x_j = Q r_j^\sharp + \frac{\theta\tau}{1+\theta\sigma}\frac{\sigma - c_j}{T'} e_n$, using $|a_j| < 0.270 h_j$ ($2 \le j \le n$) and $|c_j| \le 2\sigma h_j$ ($j \in \{0,1\}$) yields $\|b - A x_j\|_2 \ge 0.676 h_j \ge \frac{0.1264}{D_s}$. For the denominator, $(p_i^\sharp)^T p_j^\sharp > 0$ implies Hestenes--Stiefel norm monotonicity $\|x_j^\sharp\|_2 \le \|x_*^\sharp\|_2$. Explicitly solving $B z = e_1$ gives $z_k = \frac{\sinh((s+1-k)v)}{\sqrt{\mu}\cosh((s+1/2)v)}$ and
+\[
+\|B^{-1} e_1\|_2^2 = \frac{\tanh((s+1/2)v)}{2\mu\sinh v} - \frac{2s+1}{4\mu\cosh^2((s+1/2)v)} < \frac{1}{2\mu^{3/2}} \qquad \bigl(2\sinh(v/2) = \sqrt{\mu},\; \sinh v > \sqrt{\mu}\bigr),
+\]
+while entrywise $0 \le B^{-1} \le M_s^{-1}$ yields $\|B^{-1}e_1\|_2 \le \sqrt{s(s+1)(2s+1)/6} \le \frac{1.002}{\sqrt{3}} s^{3/2}$. Bounding $|(a_j^x + \theta c_j^x)/(1+\theta\sigma)| \le 1.42(\frac{2}{T} + \sqrt{\min(s, \mu^{-1/2})/T})$ yields $\|x_j\|_2 \le 0.81\min(s^{3/2}, \mu^{-3/4})$ (and $\le 0.60\, s^{3/2}$ at $\mu = 0$), whence $T\|x_j\|_2 + \sqrt{2} \le 0.83 T\min(s^{3/2}, \mu^{-3/4})$ (and $\le 3.61 s^{3/2}$ at $T=6, \mu=0$). Dividing delivers
+\[
+\eta(x_j; A, b) \ge \frac{0.152}{T D_s \min(s^{3/2},\mu^{-3/4})} > \frac{1/8}{T D_s \min(s^{3/2},\mu^{-3/4})}
+\]
+(and $\ge 0.0337\, s^{-3/2}$ at $T = 6, \mu = 0$).
+\end{proof}
+
+\subsection{Matching Every Triple Below \texorpdfstring{$n \le \frac{1}{15}\,m_*(K,\varepsilon)$}{n <= m*/15} (Theorem~H.2+)}
+
+To convert Theorem~\ref{thm:H1p} into the universal lower bound of Theorem~\ref{thm:global}(4), we simply dial the outlier $T \in \{6\} \cup \{2^r : r \ge 3\}$ and the 4-bit dyadic shift $\mu$ across five exhaustive parameter regimes, summarized in Table~\ref{tab:H2cases} and verified step by step below.
+
+\begin{table}[ht]
+\centering
+\caption{Exhaustive five-case witness selection for Theorem~\ref{thm:global}(4) (Theorem~H.2+) at $n \le \frac{1}{15}\,m_*(K,\varepsilon)$.}
+\label{tab:H2cases}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lp{4.35cm}p{5.25cm}p{4.35cm}@{}}
+\toprule
+Case & Regime condition & Dyadic parameters $(T, \mu)$ & Resulting $\PCG$ lower bound \\
+\midrule
+(1) & $n < 1000$ or $2 < K < 512$ & Holden scalar / log bound & $\Omega(\log_2(nK/\varepsilon))$ matches \\
+(2) & $U_{\mathrm{term}} \le 512^4$ & $T = 6$, $\mu = 0$ ($K \ge 6n^2$) or 4-bit $\mu \approx \frac{6}{K}$ & $\Omega(n)$ ($K \ge 6n^2$ to $0.104\varepsilon^{-2/3}$) \\
+(3) & $U_{\mathrm{term}} > 512^4,\, \frac{K}{n^2} \ge U_{\mathrm{term}}^{1/2}$ & $\mu = 0$, $T = 2^{\lfloor \log_2 \min(K/n^2, \frac{c_1}{2n^{3/2}\varepsilon})\rfloor}$ & $\Omega(n\log_2 T) = \Omega(n\log_2 U_{\mathrm{term}})$ \\
+(4) & $U_{\mathrm{term}} > 512^4,\, \frac{K}{n^2} < U_{\mathrm{term}}^{1/2} \le 2^{-7}K$ & $T = 2^{\lfloor \log_2 T_{\mathrm{cap}}\rfloor}$, $\mu \in \{0, 2^{-\lfloor\log_2(K/T)\rfloor}\}$ & $\Omega(n\log_2 T) = \Omega(n\log_2 U_{\mathrm{term}})$ \\
+(5) & $U_{\mathrm{term}} > 512^4,\, 2^{-7}K < U_{\mathrm{term}}^{1/2}$ & Holden $\Omega(\log_2(nK/\varepsilon))$ dominates & $\Omega(L_{\mathrm{new}}) = \Omega(n\log_2(2{+}U_{\mathrm{term}}))$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:global}(4) (Theorem~H.2+)]
+Theorem~B+ (Section~\ref{sec:Bplus}) supplies the upper bound, while Holden~\cite{holden2026} (Thms.~3.1--3.2) supplies $\PCG = \Omega(\log_2(nK/\varepsilon))$. Put $n_0 := 1000$, $c_1 := \frac{1}{8}$, $C_* := 512^4$, $L_{\mathrm{new}} := \ln(3 + \frac{\sqrt{n}}{\varepsilon K})$, $L_{\mathrm{old}} := \ln(2 + x_0)$, and $x_0 := \frac{1}{\varepsilon K^{3/4}}$. Since $n \le \frac{1}{15} m_*$, we examine the five exhaustive cases of Table~\ref{tab:H2cases}:
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt]
+\item \textbf{Case (1) ($n < n_0$, or $n \ge n_0$ with $2 < K < 512$):} If $n < n_0$, $n\log_2(2+U_{\mathrm{term}}) = O(\log_2(1/\varepsilon))$; if $n \ge n_0$ and $2 < K < 512$, $n \le \frac{\sqrt{512}}{15} L_{\mathrm{old}} < 1.51 L_{\mathrm{new}}$, so $U_{\mathrm{term}} \le 512 (L_{\mathrm{new}}/n)^2 = O(1)$ and $n\log_2(2 + U_{\mathrm{term}}) = O(L_{\mathrm{new}}) = O(\log_2(nK/\varepsilon))$. Assume henceforth $K \ge 512$ and $n \ge n_0$; whenever 4-bit $\mu = (1+k/8)2^{-q} \in [T/K, \frac{9T}{8K}) \subset (0, 2^{-6}]$ is used ($T > K/n^2$), $q + 5 \le 2\log_2 n + 7 < p$, ensuring $(A, b)$ is always $p$-bit representable with $\kappa_2(A) \le T/\mu \le K$.
+\item \textbf{Case (2) ($U_{\mathrm{term}} \le C_*$):} Set $T = 6$. For $K \ge 6 n^2$ ($\mu = 0$), $n \le \frac{1}{15}\varepsilon^{-2/3}$ gives $\varepsilon < 0.0173\, n^{-3/2} < 0.0337\, s^{-3/2}$ (extending directly up to $n \le 0.104\,\varepsilon^{-2/3}$!). For $512 \le K < 6 n^2$, 4-bit $\mu \in [6/K, 6.75/K)$ yields $L_{\mathrm{old}} \ge 15/\sqrt{6} > 6.12 \implies x_0 > 454$, $D_s \le (2 + x_0)^{0.174}$, and $\frac{c_1}{6 D_s \mu^{-3/4}} \ge \frac{1/8}{6^{1/4}}\frac{x_0 \varepsilon}{(2+x_0)^{0.174}} > 12\varepsilon$, so Theorem~\ref{thm:H1p} forces $\PCG > \Omega(n) = \Omega(n\log_2(2 + U_{\mathrm{term}}))$.
+\item \textbf{Case (3) ($U_{\mathrm{term}} > C_*$ and $\frac{K}{n^2} \ge U_{\mathrm{term}}^{1/2}$):} Set $\mu = 0$ and $T := 2^{\lfloor \log_2 \min\{K/n^2, \frac{c_1}{2 n^{3/2}\varepsilon}\}\rfloor} \ge 8$; then $\kappa_2(A) \le T n^2 \le K$ and $\frac{c_1}{T s^{3/2}} \ge 2\varepsilon$, yielding $\Omega(n\log_2 T) = \Omega(n\log_2(2 + U_{\mathrm{term}}))$.
+\item \textbf{Case (4) ($U_{\mathrm{term}} > C_*$, $\frac{K}{n^2} < U_{\mathrm{term}}^{1/2} \le 2^{-7} K$):} Here $L_{\mathrm{new}} > U_{\mathrm{term}}^{1/4} \ge 512$, $L_{\mathrm{old}} \ge \frac{1}{2} L_{\mathrm{new}}$, and $x_0 = \frac{1}{n^{3/2}\varepsilon}(\frac{n^2}{K})^{3/4} > U_{\mathrm{term}}^{5/8} > 5\cdot 10^6$. Putting
+\[
+T_{\mathrm{cap}} := \min\!\left\{2^{-7}K,\;\; \frac{K}{8n^2}\ln^2\!\left(\frac{c_1}{2}x_0\right),\;\; \left(\frac{c_1}{2}x_0\right)^2\right\} \ge U_{\mathrm{term}}^{1/2},
+\]
+$T := 2^{\lfloor \log_2 T_{\mathrm{cap}}\rfloor} \ge 8$ (putting $\mu = 0$ if $T \le K/n^2$, or $\mu = 2^{-\lfloor\log_2(K/T)\rfloor}$ otherwise) obeys
+\[
+\frac{c_1}{T D_s \min(s^{3/2}, \mu^{-3/4})} \ge 2\varepsilon,
+\]
+giving $\Omega(n\log_2 T) = \Omega(n\log_2(2 + U_{\mathrm{term}}))$.
+\item \textbf{Case (5) ($U_{\mathrm{term}} > C_*$ and $2^{-7} K < U_{\mathrm{term}}^{1/2}$):} Here $r := L_{\mathrm{new}}/n > 45$ and $U_{\mathrm{term}}^{1/2} < 128 r^2$, forcing $n\log_2(2+U_{\mathrm{term}}) = O(L_{\mathrm{new}}) = O(\log_2(nK/\varepsilon))$.
+\end{itemize}
+This closes every triple below $n \le \frac{1}{15}\,m_*(K,\varepsilon)$.
+\end{proof}
+
+% ==============================================================================
+\section{Inside the \texorpdfstring{$45\times$}{45x} Horizon Cliff: Obstructions and Ghost Physics}
+\label{sec:frontier}
+
+Between $\frac{1}{15}\,m_*(K,\varepsilon)$ and $3\,m_*(K,\varepsilon)$ lies the lone surviving no-man's-land of IE-20. Define the exact-arithmetic minimax horizon
+\[
+E_m(K) := \sup_{\substack{A \succ 0,\, \kappa_2(A) \le K\\ b \neq 0}} \min_{0 \le j \le m} \eta(x_j^{\mathrm{exact}}; A, b), \qquad n_{\mathrm{crit}}(K, \varepsilon) := \min\{m \ge 1 : E_m(K) \le \varepsilon\}.
+\]
+Resolving the $45\times$ cliff down to sharp $\Theta$-bounds demands taming CG on both flanks of $n_{\mathrm{crit}}(K,\varepsilon)$. Figure~\ref{fig:frontier} previews both flanks numerically before we pin down the exact identities and obstructions obstructing full closure.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_frontier_diagnostics.pdf}
+\caption{\textbf{Numerical signatures on both flanks of the $45\times$ cliff.} \emph{(a) Right flank (Track 2A):} On the 3-scale \texttt{float64} system $(M_{100}/16000)\oplus[10^{-3}]\oplus[1]$, once $\mu' = 10^{-3}$ converges at $m = 15$, a ghost awakens and drives an $O(1)$ additive norm excursion $\|x_{19}\|_2^2 - \|\tilde{x}_{19}\|_2^2 = -1.7854$, while the relative norm ratio $\|x_m\|_2 / \|\tilde{x}_m\|_2$ remains pinned near $1$. \emph{(b) Left flank (Track 2B):} 120-digit evaluations of $H = (M_{n-1}/4)\oplus[1+\delta]\oplus[1+\delta+\tau]$ show peak projected backward error $0.491$ at $T=6$ ($\delta = 0.50$) and linear attenuation $\approx 2.21\,\delta$ toward $\delta \to 0$.}
+\label{fig:frontier}
+\end{figure}
+
+\subsection{Right Flank: Virtual Step \texorpdfstring{$n+1$}{n+1}, Exact Norm Laws, and Ghost Counterexample}
+
+Extending Lemma~\ref{lem:Fp1} by a single virtual exact step $D_n := \frac{p_n^T A p_n}{\|r_n\|_2^2}$ produces $J_{n+1} = L_{n+1} D_{n+1} L_{n+1}^T \succ 0$ whose exact CG trajectory yields $\tilde{x}_m$ with $\tilde{r}_m = (-1)^m s_m e_m$ for all $0 \le m \le n$. Since $\sigma(J_{n+1}) \subseteq [(1 - K n \Delta)/K,\, 1 + n\Delta]$ unconditionally at $p = \lceil 80\log_2(nK/\varepsilon) + 50\rceil$ (Lemma~\ref{lem:Fp2b}), $\min_{0 \le m \le n}\eta(\tilde{x}_m; J_{n+1}, s_0 e_0) \le E_n((1 + 3 K n\Delta)K)$ automatically. Closing the right flank down to $\varepsilon \ge C'\,E_n((1+\eta)K)$ therefore reduces to proving \emph{relative norm stability}: when $s_m > \frac{3}{4}\varepsilon$ and $\eta(\tilde{x}_m; J_{n+1}, s_0 e_0) \le \varepsilon/4$, does $\|x_m\|_2 \ge c\|\tilde{x}_m\|_2$ always hold?
+
+Three exact identities illuminate how $\|x_m\|_2$ compares to $\|\tilde{x}_m\|_2$ once distant orthogonality fails ($\|M_m\|_2 \gg 1$):
+\begin{enumerate}[leftmargin=1.5em, itemsep=3pt]
+\item \textbf{Direction-norm invariance and cancellation-free unrolled $x$-norm law:} Under exact step scalars $\hat{\alpha}_k, \rho_k/\rho_{k-1}$ and adjacent orthogonality $r_k^T p_{k-1} = 0$ (even with blatant non-orthogonality $r_i^T r_j \neq 0$), induction on $p_k = r_k + \frac{\rho_k}{\rho_{k-1}}p_{k-1}$ gives exact direction-norm equality $\|p_k\|_2^2 = \|\tilde{p}_k\|_2^2$, $x_k^T p_k - \tilde{x}_k^T \tilde{p}_k = \rho_k\sum_{j=1}^k \frac{x_j^T r_j}{\rho_j}$, and
+\[
+\|x_m\|_2^2 - \|\tilde{x}_m\|_2^2 = 2\sum_{j=1}^{m-1} \frac{x_j^T r_j}{\rho_j}\left(\sum_{k=j}^{m-1}\hat{\alpha}_k\rho_k\right) + O(\mathrm{poly}(n, K)u).
+\]
+\item \textbf{Toda--Lax $x$-norm commutator identity:} Using $W_m^+ := [M_m^+, J_m]$, $\tilde{x}_m = J_m^{-1}(s_0 e_0)$, and $r_m = -b_{m-1}(\tilde{x}_m)_{m-1} q_m$,
+\begin{align*}
+\|V_m\tilde{x}_m\|_2^2 - \|\tilde{x}_m\|_2^2 &= -2(J_m^{-1}\tilde{x}_m)^T(P_m W_m^+ P_m)\tilde{x}_m - 2(V_m J_m^{-1}\tilde{x}_m)^T r_m \\
+&\qquad - 2(\tilde{x}_m)_{m-1}(J_m^{-1}\tilde{x}_m)^T(P_m E^{(m)}e_{m-1}) \\
+&\qquad + 2(\tilde{x}_m)_{m-1}(J_m^{-1}\tilde{x}_m)_{m-1}(D_{m-1}-D_{m-2}).
+\end{align*}
+\item \textbf{$A$-norm energy balance:} $\|x_m\|_A^2 + x_m^T r_m - \|\tilde{x}_m\|_{J_m}^2 = b^T(x_m - V_m\tilde{x}_m) - x_m^T(b - A x_m - r_m) + s_0 (e_0^T M_m\tilde{x}_m)$.
+\end{enumerate}
+
+\textbf{Refutation of additive norm stability.} Naively hoping $\|x_m\|_2^2 - \|\tilde{x}_m\|_2^2 = O(\mathrm{poly}(n,K)u)$ fails spectacularly. In IEEE \texttt{float64} ($u = 2^{-53}$) on $A = (M_{100}/16000) \oplus [10^{-3}] \oplus [1]$ with $b = (0.5\cdot 10^{-3} e_1, 10^{-3}, 10^{-9})^T$ (Figure~\ref{fig:frontier}(a)), once $\mu' = 10^{-3}$ converges at $m = 15$, a ghost awakens and at $m = 19$ drives
+\[
+\|x_{19}\|_2^2 - \|\tilde{x}_{19}\|_2^2 = -1.7854 \approx -1.6\times 10^{16}\, u
+\]
+while $x_{19}(\mu')$ drops from $1$ to $0.1073$. Yet across Strako\v{s} tests, $\|M\|_2 = 23$, $400+$ random/3-scale trials ($\min \|x_m\|_2/\|\tilde{x}_m\|_2 = 0.99985$), evolutionary searches ($0.99219$), and 100-digit two-outlier $Q(H)$ projections ($0.99995$), \emph{relative} stability held empirically because $A$-energy conservation caps ghost amplitude relative to bulk modes. Proving $\|x_m\|_2 \ge c\|\tilde{x}_m\|_2$ rigorously directly on $(J_{n+1}, s_0 e_0)$ remains open.
+
+\subsection{Left Flank: Edge Scaling as \texorpdfstring{$\delta \to 0$}{delta -> 0} and General Jacobi Obstructions}
+
+High-precision (120-digit) exact evaluations of $H = (M_{n-1}/4) \oplus [1+\delta] \oplus [1+\delta+\tau]$ ($\sigma = \tau = 10^{-15}$) confirm that $\eta_n(H)/\eta_0(s-1)$ peaks near $\delta = 0.5$ ($T=6$ on $M_s$, ratio $0.491$) and attenuates linearly as $\approx 2.21\,\delta$ toward $\delta \to 0$ (Table~\ref{tab:delta}, Figure~\ref{fig:frontier}(b)), while $p \asymp n\sqrt{\delta}$.
+
+\begin{table}[ht]
+\centering
+\caption{120-digit two-outlier edge scaling on $(M_{n-1}/4)\oplus[1+\delta]\oplus[1+\delta+\tau]$ ($\eta_0(s-1)$: bulk at step $n-2$).}
+\label{tab:delta}
+\footnotesize
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$\delta$ & $s = n - 1$ & $s L_T$ & $\|r_n^{\mathrm{bulk}}\|_2$ & $\eta_n(H)/\eta_0(s-1)$ & $(\eta_n/\eta_0)/\delta$ \\
+\midrule
+$1.00$ & $80$ & $141.0$ & $0.89629$ & $0.44349$ & $0.443$ \\
+$0.50$ ($T=6$) & $100$ & $131.7$ & $0.74448$ & $0.49064$ & $0.981$ \\
+$0.25$ & $140$ & $134.7$ & $0.51800$ & $0.41037$ & $1.641$ \\
+$0.10$ & $200$ & $124.5$ & $0.24113$ & $0.21759$ & $2.176$ \\
+$0.05$ & $280$ & $124.2$ & $0.11639$ & $0.11026$ & $2.205$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Together, three concrete mathematical obstructions prevent collapsing the $45\times$ strip into a closed elementary formula:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+\item \textbf{General compressed extremizers vs.\ $M_s$:} Extending $Q(H)$ to \emph{arbitrary} Jacobi blocks $B = \operatorname{tridiag}(\beta_k, \alpha_k, \beta_k)$ ($\sigma(B) \subseteq [0, 1]$) at $T = 4$ succeeds completely on the divided-difference kernel---Stieltjes bounds give $\beta_k \le \frac{1}{2}$, $R_k(t) = q_{k-1}(t)/q_k(t) \le \frac{1}{6}$, and $|F_\ell'(t)/R_m'(t)| \le (1 + \frac{16}{9}(\ell - 1))6^{-(\ell-1)} \le 1.85\,\ell\,(0.384)^{\ell-1}$ on $[4, 4+\tau]$ independently of $\beta_k$---yet $|q_d(0)|$ can still reach $\sim K^2$ on unconditioned compressed chains.
+\item \textbf{Asymptotic $n_{\mathrm{crit}}$ uncertainty:} Linear-programming and Jacobi experiments leave the constant $\lim_{\varepsilon\to 0}\varepsilon^{2/3} n_{\mathrm{crit}}(\infty, \varepsilon) \in [0.63, 1.39]$ unresolved.
+\item \textbf{Critical-layer exponent:} Across $|1 - n/n_{\mathrm{crit}}(K,\varepsilon)| \to 0$, bit complexity crosses over smoothly between $\Theta(\log_2(nK/\varepsilon))$ and $\Omega(n\sqrt{\delta})$, leaving no single closed-form expression without pinning down the critical-layer exponent.
+\end{itemize}
+
+% ==============================================================================
+\section{Exact Rational Verification Suite and Audit Trail}
+\label{sec:checks}
+
+To ensure every constant, recurrence, and counterexample in Sections~\ref{sec:Fpp}--\ref{sec:frontier} holds without hidden floating-point wishful thinking, the accompanying scripts \texttt{run\_all.py} and \texttt{generate\_figures.py} supply independent zero-dependency verification and full figure reproducibility.
+
+\subsection{Zero-Float Algebraic Checks and Reproducibility}
+
+All core identities in this paper are checked in \texttt{run\_all.py} using Python's pure-stdlib exact rational \texttt{fractions.Fraction} arithmetic alongside standard-library numerical stress tests:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+\item Exact rational CG on $(M_s + \mu I_s) \oplus [64]$ ($s \in \{8, 12, 16\}$) verifying determinantal and $x$-norm bounds;
+\item Exact $\mathbb{Q}$-identities for Lemmas~\ref{lem:Fp1}, \ref{lem:Fp2}, and the Toda--Lax commutator sign structure $L_{i,r} = \operatorname{sgn}(r-i) E_{i,r}$ ($n=4, N=5$);
+\item Exact $\mathbb{Q}$-identities for Lemma~\ref{lem:Fp2b} ($\widehat{L}_k = [S_k, J_k]$) and Lemma~\ref{lem:Fp4p} ($W^+ P = P W^+ P$ and size-$N$ Chebyshev commutator split);
+\item Exact $\mathbb{Q}$-trajectories for Theorem~H.1+ ($T = 8$ and $T = 6$, 4-bit dyadic $\mu = \frac{11}{1024}$), Lagrange path identities, Hestenes--Stiefel monotonicity $\|x_{j+1}^\sharp\|_2 > \|x_j^\sharp\|_2$, and $\|M_s^{-1} e_1\|_2^2 = \frac{s(s+1)(2s+1)}{6}$;
+\item Exact $\mathbb{Q}$-identity for Section~\ref{sec:frontier}'s direction-norm invariance $\|p_k\|_2^2 = \|\tilde{p}_k\|_2^2$ and unrolled $x$-norm recurrence on an intentionally non-orthogonal trajectory ($r_2^T r_0 \neq 0, r_3^T r_0 \neq 0$, $r_k^T p_{k-1} = 0$);
+\item Pure-stdlib numerical checks of parity-free $\pi(s)$ ($\ell \in \{5, 6, 7, 15\}$), Branch~1/2 constants ($C_0 = 3, c_0 = 1/15$), Strako\v{s} Paige containment, the 3-scale ghost refutation ($\|x_{19}\|_2^2 - \|\tilde{x}_{19}\|_2^2 = -1.7854$) with exact $A$-norm and unrolled identities, and global phase-diagram consistency.
+\end{itemize}
+Re-running \texttt{python3 run\_all.py} checks all 8 test suites in under $0.1$\,s. Likewise, \texttt{generate\_\allowbreak figures.py} regenerates every plot in \texttt{figures/} prior to two-pass \texttt{pdflatex}.
+
+\subsection{Self-Containedness Statement and Acknowledgments}
+
+Every proof in Sections~\ref{sec:Fpp}--\ref{sec:frontier} relies exclusively on elementary linear algebra, the Chebyshev, Gershgorin, and Weyl bounds derived inline, and Holden~\cite{holden2026} for the baseline boundary regimes ($n=1$, $K \le 2$, $\varepsilon \ge M(K)$, and breakdown lower bounds $\log_2(nK/\varepsilon) - 5$). No external backward-error black boxes (\texttt{minberr}, Greenbaum, Paige, or Chen) are invoked.
+
+\medskip
+\noindent\textbf{Acknowledgments.} The author acknowledges AI assistance in symbolic algebra exploration, LaTeX typesetting, and independent adversarial verification of intermediate inequalities; all mathematical statements and exact rational verification scripts were reviewed and audited for full self-contained rigor.
+
+\begin{thebibliography}{9}
+\bibitem{ie20}
+OpenProblemsInNLA repository.
+\emph{IE-20: Precision required for conjugate gradients to attain backward accuracy in $n$ steps}.
+\url{https://github.com/ajt60gaibb/OpenProblemsInNLA/tree/main/linear-systems-and-elimination/IE-20}.
+
+\bibitem{holden2026}
+S.~Holden.
+\emph{IE-20: Exact scalar threshold and extended precision bounds}.
+OpenProblemsInNLA reference manuscript (\texttt{references/\allowbreak holden-ie-extensions-2026-09-13/\allowbreak manuscripts/\allowbreak IE-20/\allowbreak report.pdf}), September 2026.
+
+\bibitem{sinha2026}
+M.~Sinha.
+\emph{Finite-Precision Symmetric Krylov Methods: Exact Rounding Examples, Block Paige Identities, and a Variable-Block Lanczos Model}, \S 5.2 (Theorem~4, Corollary~2, and Proposition~5).
+arXiv preprint \url{https://arxiv.org/abs/2609.08066}, September 2026 (recorded in OpenProblemsInNLA, November 2026).
+\end{thebibliography}
+
+\end{document}
