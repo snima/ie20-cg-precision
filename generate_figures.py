@@ -217,7 +217,7 @@ def fig2_3d_precision_surface() -> None:
     ax.set_position([0.12, 0.06, 0.80, 0.76])
 
     n_fix = 1e4
-    N = 175
+    N = 95
     lk = np.linspace(1.0, 12.0, N)
     le = np.linspace(1.0, 9.5, N)
     LK, LE = np.meshgrid(lk, le)
@@ -236,7 +236,7 @@ def fig2_3d_precision_surface() -> None:
     )
     Z_plot = np.log10(Z_comb)
 
-    # Evaluate cell-center classification so color transitions cleanly along cell boundaries
+    # Evaluate cell-center classification with bright, distinct colors and light mesh
     LK_c = 0.5 * (LK[:-1, :-1] + LK[1:, 1:])
     LE_c = 0.5 * (LE[:-1, :-1] + LE[1:, 1:])
     Z_c = 0.25 * (Z_plot[:-1, :-1] + Z_plot[1:, :-1] + Z_plot[:-1, 1:] + Z_plot[1:, 1:])
@@ -247,17 +247,18 @@ def fig2_3d_precision_surface() -> None:
         for j in range(Z_c.shape[1]):
             if n_fix >= 3.0 * MS_c[i, j]:
                 t = np.clip((Z_c[i, j] - 1.4) / 1.5, 0.0, 1.0)
-                facecolors[i, j] = (0.14 + 0.12 * t, 0.49 + 0.11 * t, 0.58 + 0.08 * t, 0.92)
+                facecolors[i, j] = (0.18 + 0.12 * t, 0.72 + 0.10 * t, 0.63 + 0.08 * t, 0.94)
             elif n_fix <= MS_c[i, j] / 15.0:
                 t = np.clip((Z_c[i, j] - 3.5) / 2.2, 0.0, 1.0)
-                facecolors[i, j] = (0.78 + 0.14 * t, 0.28 + 0.08 * (1 - t), 0.17, 0.94)
+                facecolors[i, j] = (0.90 + 0.06 * t, 0.25 + 0.06 * (1 - t), 0.20, 0.96)
             else:
-                facecolors[i, j] = (0.86, 0.66, 0.24, 0.78)
+                t = np.clip((Z_c[i, j] - 2.0) / 3.0, 0.0, 1.0)
+                facecolors[i, j] = (0.98, 0.78 - 0.10 * t, 0.22, 0.92)
 
     ax.plot_surface(
         LK, LE, Z_plot,
         facecolors=facecolors, rstride=1, cstride=1,
-        edgecolor="#333333", linewidth=0.07, shade=False, antialiased=True,
+        edgecolor=(0.15, 0.15, 0.15, 0.16), linewidth=0.22, shade=False, antialiased=True,
     )
 
     ax.set_xlabel(r"$\log_{10} K$", labelpad=8)
@@ -271,15 +272,15 @@ def fig2_3d_precision_surface() -> None:
     title_obj = ax.set_title(r"Theoretical Bit-Precision Landscape at $n = 10^4$", pad=34)
 
     legend_items = [
-        Patch(facecolor=(0.20, 0.54, 0.62, 0.92), edgecolor="#333333",
+        Patch(facecolor=(0.24, 0.77, 0.67, 0.94), edgecolor="#333333",
               label=r"Large-$n$ plain ($n \geq 3\,m_*$): $\Theta(\log(nK/\varepsilon))$ bits"),
-        Patch(facecolor=(0.86, 0.66, 0.24, 0.84), edgecolor="#333333",
+        Patch(facecolor=(0.98, 0.75, 0.22, 0.92), edgecolor="#333333",
               label=r"Open $45\times$ horizon cliff ($\frac{1}{15}m_* < n < 3\,m_*$): bounded above by Thm. B+"),
-        Patch(facecolor=(0.86, 0.31, 0.17, 0.94), edgecolor="#333333",
+        Patch(facecolor=(0.92, 0.27, 0.20, 0.96), edgecolor="#333333",
               label=r"Small-$n$ mountain ($n \leq \frac{1}{15}\,m_*$): $\Theta(n\log(2 + U_{\mathrm{term}}))$ bits"),
     ]
     leg = ax.legend(handles=legend_items, loc="upper center", bbox_to_anchor=(0.52, 1.11),
-                    frameon=True, framealpha=0.94, fontsize=8.2)
+                    frameon=True, framealpha=0.95, fontsize=8.2)
 
     fig.savefig(
         os.path.join(OUT_DIR, "fig2_3d_precision_surface.pdf"),
