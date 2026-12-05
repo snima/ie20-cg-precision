@@ -193,7 +193,7 @@ def fig1_3d_phase_space() -> None:
               fontsize=8.3, color="#6B1D12", ha="center", fontweight="bold",
               bbox=dict(boxstyle="round,pad=0.18", fc="#FFF7F5", ec=TERRA, alpha=0.90))
     ax2d.annotate(
-        r"$K \geq 6n^2,\; n \leq 0.1\,\varepsilon^{-2/3}$",
+        r"$\Omega(n)$ lower bound" + "\n" + r"$K \geq 6n^2,\; n \leq 0.1\,\varepsilon^{-2/3}$",
         xy=(10.5, le_ext), xytext=(9.9, 6.75),
         fontsize=7.6, color="#7C2514", ha="center",
         bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="#7C2514", alpha=0.92),
