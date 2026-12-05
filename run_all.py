@@ -448,6 +448,11 @@ def verify_theorem_f_pp_exact_identities() -> None:
 
 def verify_two_outlier_T6_and_HS() -> None:
     """Exact Fraction check for Theorem H.1+ at T=6, 4-bit dyadic mu, and Hestenes-Stiefel norm monotonicity."""
+    # Uniform derivative-ratio and residual constants in H.1+.
+    radius = Fraction(272, 1000)
+    assert Fraction(5001, 1000)**2 * radius**2 / (1 - radius**2) < 2
+    assert (Fraction(7001, 5700)**2 / (1 - radius**2)) < Fraction(164, 100)
+    assert 1 / Fraction(5344, 1000) > Fraction(187, 1000)
     s, T = 3, Fraction(6)
     mu = Fraction(11, 1024)  # (1 + 3/8) * 2^-7
     tau = Fraction(1, 10**6)
