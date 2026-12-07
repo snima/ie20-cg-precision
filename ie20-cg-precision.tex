@@ -706,29 +706,41 @@ Then $\sum_{j=0}^{k-1} \alpha_j^{1/3} \le C_{\ell}\tilde{\varepsilon}^{-2/3}$ ($
 \begin{proof}
 We assemble the $\ell_{1/3}$ bound in three stages.
 
-\textbf{Stage 1 (Single-level Hardy--dyadic claim).} If $y_1, \dots, y_N \ge \frac{1}{4}$ obey $\sum_{a=1}^N(\sum_{b=a}^N y_b)^2 \le S^2$ ($S \ge 1$), then $\sum_{a=1}^N \frac{(N-a+1)^2}{16} \le S^2 \implies N \le 4 S^{2/3}$, while averaging over $a = 1, \dots, b$ yields $\sum_{c=b}^N y_c \le S/\sqrt{b}$. Applying H\"older's inequality across dyadic blocks $2^m \le b < 2^{m+1}$ gives
+\textbf{Stage 1 (Single-level tail bound).} If $y_1, \dots, y_N > 0$ obey $\sum_{a=1}^N(\sum_{b=a}^N y_b)^2 \le S^2$ (for any $S > 0$), put $T_a := \sum_{b=a}^N y_b$. By Cauchy--Schwarz, $\sum_{b=1}^N b y_b = \sum_{a=1}^N T_a \le S\sqrt{N}$. By H\"older's inequality ($p = 3, q = 3/2$) and $\sum_{b=1}^N b^{-1/2} \le \int_0^N t^{-1/2}\,dt = 2\sqrt{N}$,
 \[
-\sum_{b=1}^N y_b^{1/3} \le \sum_{2^m \le 4 S^{2/3}} 2^{2m/3}\bigl(S\, 2^{-m/2}\bigr)^{1/3} \le 7 S^{2/3} \le 12 S^{2/3}.
+\sum_{b=1}^N y_b^{1/3}
+\le \left(\sum_{b=1}^N b y_b\right)^{1/3}\left(\sum_{b=1}^N b^{-1/2}\right)^{2/3}
+\le 2^{2/3} S^{1/3}\sqrt{N}.
 \]
-(If $S < 1$, $y_b \ge \frac{1}{4}$ already forces $N \le 3$ and $\sum y_b^{1/3} \le 3 S^{1/3}\cdot 2^{2/3} \le 12$.)
+Moreover, if $y_b \ge \frac{1}{4}$ for every $b$, then $S^2 \ge \sum_{a=1}^N \frac{(N-a+1)^2}{16} = \frac{N(N+1)(2N+1)}{96} > \frac{N^3}{48}$, whence $N < (48 S^2)^{1/3} < 4 S^{2/3}$ and $\sum_{b=1}^N y_b^{1/3} \le 768^{1/6} S^{2/3} < 4 S^{2/3}$ (valid for all $S > 0$, including $S < 1$).
 
-\textbf{Stage 2 (Before the global residual minimum $m_*$).} Pick $m_* \in \{0, \dots, k\}$ minimizing $R_m$, and for $\ell \ge 0$ put $L_\ell^{\mathrm{left}} := \{j < m_* : 2^\ell R_{m_*} \le R_j < 2^{\ell+1} R_{m_*}\}$. Restricting \textbf{(S3)} at $m = m_*$ to $i \in L_\ell^{\mathrm{left}}$ gives $\sum_a(\sum_{b\ge a}\alpha_{j_b})^2 \le 4\cdot 2^{-2\ell}\tilde{\varepsilon}^{-2}$. Applying Stage~1 and summing geometrically over $\ell \ge 0$ yields $\sum_{j < m_*} \alpha_j^{1/3} \le 52 \tilde{\varepsilon}^{-2/3}$.
+\textbf{Stage 2 (Before the global residual minimum $m_*$).} Pick $m_* \in \{0, \dots, k\}$ minimizing $R_m$, and for $\ell \ge 0$ put $L_\ell^{\mathrm{left}} := \{j < m_* : 2^\ell R_{m_*} \le R_j < 2^{\ell+1} R_{m_*}\}$. Restricting \textbf{(S3)} at $m = m_*$ to $i \in L_\ell^{\mathrm{left}}$ gives $\sum_a(\sum_{b\ge a}\alpha_{j_b})^2 \le 4\cdot 2^{-2\ell}\tilde{\varepsilon}^{-2} =: S_\ell^2$. Applying Stage~1 ($\le 4 S_\ell^{2/3}$) and summing $\sum_{\ell \ge 0} 2^{-2\ell/3} = (1 - 2^{-2/3})^{-1} < 2.71$ yields $\sum_{j < m_*} \alpha_j^{1/3} \le 18 \tilde{\varepsilon}^{-2/3}$.
 
 \textbf{Stage 3 (After $m_*$, via suffix minima).} Define the nondecreasing suffix minimum $M_j := \min_{j < m \le k} R_m =: R_{\mu(j)}$ ($m_* \le j \le k-1$). Its level sets $B_\ell := \{j \in [m_*, k-1] : 2^\ell R_{m_*} \le M_j < 2^{\ell+1} R_{m_*}\}$ are strictly ordered ($i < j$ for $i \in B_{\ell'}, j \in B_\ell, \ell' < \ell$), and every interior index $j \in B_\ell' := B_\ell \setminus \{\min B_\ell\}$ satisfies $R_j \ge M_{\min B_\ell} \ge 2^\ell R_{m_*}$.
 \begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
-\item \emph{Level-entry boundaries $j_0(\ell) := \min B_\ell$ ($\ell \ge 1$):} Let $j_* := \min\{j \ge m_* : M_j \ge 2^\ell R_{m_*}\} \le j_0(\ell)$, so $R_{j_*} < 2^\ell R_{m_*} \le R_{j_*+1}$. Applying \textbf{(S3)} at $m = \mu(j_0(\ell))$ with $i = m_*$ and \textbf{(S2)} forces $2^\ell \le 4\tilde{\varepsilon}^{-1}$ and $\alpha_{j_0(\ell)} \le 2^{\ell+1}\tilde{\varepsilon}^{-1}$, summing to $\sum_{B_\ell \neq \emptyset}\alpha_{j_0(\ell)}^{1/3} < 10\tilde{\varepsilon}^{-2/3}$.
-\item \emph{Single-band slices $B_{\ell,d}' := \{j \in B_\ell' : 2^{\ell+d} R_{m_*} \le R_j < 2^{\ell+d+1} R_{m_*}\}$ ($d \ge 0$):} Restricting \textbf{(S3)} at $m = \mu(\max B_{\ell,d}')$ to $B_{\ell,d}'$ yields $\sum_a(\sum_{b\ge a}\alpha_{j_b})^2 \le 16\cdot 2^{-2d}\tilde{\varepsilon}^{-2}$, whence $|B_{\ell,d}'| \le 11\cdot 2^{-2d/3}\tilde{\varepsilon}^{-2/3}$ and $\sum_{B_{\ell,d}'}\alpha_j^{1/3} \le 31\cdot 2^{-2d/3}\tilde{\varepsilon}^{-2/3}$.
-\item \emph{Inter-level coupling across $\ell$:} Fix $d \ge 0$, put $\tilde{p}_\ell := 2^{2d/3}|B_{\ell,d}'|\tilde{\varepsilon}^{2/3} \le 11$, and put
+\item \emph{Level-entry boundaries $j_0(\ell) := \min B_\ell$ ($\ell \ge 0$):} For every nonempty $B_\ell$ ($\ell \ge 0$), $R_{j_0(\ell)} \ge R_{m_*}$ and $R_{\mu(j_0(\ell))} < 2^{\ell+1} R_{m_*}$, so \textbf{(S3)} at $m = \mu(j_0(\ell))$ with $i = j = j_0(\ell)$ gives $\alpha_{j_0(\ell)} \le R_m/(R_{j_0(\ell)}\tilde{\varepsilon}) < 2^{\ell+1}\tilde{\varepsilon}^{-1}$ (in particular, $\alpha_{j_0(0)} < 2\tilde{\varepsilon}^{-1}$). For every $\ell \ge 1$ with $B_\ell \neq \emptyset$, set $j_* := \min\{j \ge m_* : M_j \ge 2^\ell R_{m_*}\} \le j_0(\ell)$, so $R_{j_*} < 2^\ell R_{m_*} \le R_{j_*+1}$; combining \textbf{(S3)} at $m = \mu(j_0(\ell))$ with $i = m_*, j = j_*$ and \textbf{(S2)} yields $2^{2\ell} R_{m_*}^2 \le R_{j_*+1}^2 \le 2\alpha_{j_*} R_{j_*}^2 \le 2 R_{m_*} R_m/\tilde{\varepsilon} < 4\cdot 2^\ell R_{m_*}^2/\tilde{\varepsilon}$, forcing $2^\ell < 4\tilde{\varepsilon}^{-1}$. If $L_{\max} \ge 1$ is the largest index with $B_{L_{\max}} \neq \emptyset$, summing over $0 \le \ell \le L_{\max}$ yields
 \[
-\tilde{q}_\ell := 2^{2d/3}\!\left(\sum_{j \in B_{\ell,d}'}\alpha_j\right)\tilde{\varepsilon}^{2/3}.
+\sum_{\ell \ge 0,\, B_\ell \neq \emptyset} \alpha_{j_0(\ell)}^{1/3}
+\le \left(\frac{2}{\tilde{\varepsilon}}\right)^{1/3}\frac{2^{(L_{\max}+1)/3}}{2^{1/3}-1}
+< \frac{2^{4/3}}{(2^{1/3}-1)\tilde{\varepsilon}^{2/3}}
+< 10\,\tilde{\varepsilon}^{-2/3}.
 \]
-For $\ell' < \ell$ with $B_{\ell',d}', B_{\ell,d}' \neq \emptyset$, strict ordering puts every $i \in B_{\ell',d}'$ ahead of every $j \in B_{\ell,d}'$, so \textbf{(S3)} at $m = \mu(\max B_{\ell,d}')$ gives
+If only $B_0$ is nonempty, $\frac{1}{4} \le \alpha_{j_0(0)} < 2\tilde{\varepsilon}^{-1}$ gives $\tilde{\varepsilon} < 8$ ($1 < 2\tilde{\varepsilon}^{-1/3}$), so $\alpha_{j_0(0)}^{1/3} < 2^{1/3}\tilde{\varepsilon}^{-1/3} < 2^{4/3}\tilde{\varepsilon}^{-2/3} < 10\,\tilde{\varepsilon}^{-2/3}$.
+\item \emph{Single-band interior slices $B_{\ell,d}' := \{j \in B_\ell' : 2^{\ell+d} R_{m_*} \le R_j < 2^{\ell+d+1} R_{m_*}\}$ ($d \ge 0$):} Restricting \textbf{(S3)} at $m = \mu(\max B_{\ell,d}')$ to $B_{\ell,d}'$ yields $\sum_a(\sum_{b\ge a}\alpha_{j_b})^2 \le 16\cdot 2^{-2d}\tilde{\varepsilon}^{-2} =: S_{\ell,d}^2$. Putting $N_{\ell,d} := |B_{\ell,d}'|$ and $\tilde{p}_\ell := 2^{2d/3} N_{\ell,d}\tilde{\varepsilon}^{2/3}$, Stage~1 gives $N_{\ell,d} < (48\cdot 16)^{1/3} 2^{-2d/3}\tilde{\varepsilon}^{-2/3} < 11\cdot 2^{-2d/3}\tilde{\varepsilon}^{-2/3}$ (so $\tilde{p}_\ell \le 11$) and
 \[
-\tilde{p}_{\ell'}\tilde{q}_\ell^2 \le 16\cdot 2^{-2(\ell-\ell')}, \qquad \tilde{p}_{\ell'}\tilde{p}_\ell^2 \le 256\cdot 2^{-2(\ell-\ell')}.
+\sum_{j \in B_{\ell,d}'}\alpha_j^{1/3}
+\le 2^{2/3} S_{\ell,d}^{1/3}\sqrt{N_{\ell,d}}
+= 2^{4/3}\sqrt{\tilde{p}_\ell}\, 2^{-2d/3}\tilde{\varepsilon}^{-2/3}.
 \]
-Partitioning into (i) $\tilde{q}_\ell \le 1$ (dyadic buckets $S_m = \{\ell : 11\cdot 2^{-(m+1)} < \tilde{p}_\ell \le 11\cdot 2^{-m}\}$ satisfy $|S_m| \le \frac{3}{2}m + 1$, summing to $\le 122$) and (ii) $\tilde{q}_\ell > 1$ (dyadic buckets $2^r < \tilde{q}_\ell \le 2^{r+1}$: bounding $\ell' < \ell_{\mathrm{last}}(r)$ via $\tilde{p}_{\ell'} \le 16\cdot 2^{-2r - 2(\ell_{\mathrm{last}}(r) - \ell')}$, all $\ell_* = \ell_{\mathrm{last}}(r)$ for $r < r_{\max}$ via $\tilde{p}_{\ell_*} \le 16\cdot 2^{-2(r+1)}$, and the unique $r_{\max}$ level via Step~2's $31$, summing to $\le 48$), and summing over $d \ge 0$ produces $\sum_{j=m_*}^{k-1}\alpha_j^{1/3} \le 480\tilde{\varepsilon}^{-2/3}$.
+\item \emph{Inter-level $\tilde{p}$-bucket coupling:} Fix $d \ge 0$. For $\ell' < \ell$ with $B_{\ell',d}', B_{\ell,d}' \neq \emptyset$, every $i \in B_{\ell',d}'$ precedes every $j \in B_{\ell,d}'$, so \textbf{(S3)} at $m = \mu(\max B_{\ell,d}')$ with $\alpha_j \ge \frac{1}{4}$ gives $\tilde{p}_{\ell'}\tilde{p}_\ell^2 \le 256\cdot 2^{-2(\ell-\ell')}$. Partition the nonempty levels $\ell \ge 0$ into the dyadic buckets $S_m := \{\ell \ge 0 : 11\cdot 2^{-(m+1)} < \tilde{p}_\ell \le 11\cdot 2^{-m}\}$ ($m \ge 0$). For $\ell' < \ell$ in $S_m$, $11^3\cdot 2^{-3(m+1)} < \tilde{p}_{\ell'}\tilde{p}_\ell^2 \le 256\cdot 2^{-2(\ell-\ell')}$ forces $2^{2(\ell-\ell')} < \frac{2048}{1331}\, 2^{3m} < 2^{3m+1}$ (since $11^3 = 1331 > 1024$), whence $2(\ell - \ell') \le 3m$ and $|S_m| \le 1 + \frac{3}{2}m$. Summing over $m \ge 0$ and $d \ge 0$ gives
+\[
+\sum_{d=0}^{\infty}\sum_{\ell \ge 0}\sum_{j \in B_{\ell,d}'}\alpha_j^{1/3}
+\le 2^{4/3}\sqrt{11}\,\tilde{\varepsilon}^{-2/3}\left(\sum_{d=0}^{\infty}2^{-2d/3}\right)\left(\sum_{m=0}^{\infty}\Bigl(1+\frac{3m}{2}\Bigr)2^{-m/2}\right)
+< 357\,\tilde{\varepsilon}^{-2/3},
+\]
+since $\sum_{d\ge 0} 2^{-2d/3} = (1 - 2^{-2/3})^{-1}$, $\sum_{m\ge 0}(1+\frac{3m}{2})2^{-m/2} = 8 + \frac{11}{2}\sqrt{2}$, and $2^{4/3}\sqrt{11}(8 + \frac{11}{2}\sqrt{2})/(1 - 2^{-2/3}) < 356.36 < 357$.
 \end{enumerate}
-Adding Stages~2 and 3 bounds $\sum_{j=0}^{k-1}\alpha_j^{1/3} \le 550\tilde{\varepsilon}^{-2/3}$, and Jensen's inequality on $\max(\alpha_j,1)^{1/3} \le 1 + \alpha_j^{1/3}$ completes the lemma.
+Adding Stages~2 and 3 yields $\sum_{j=0}^{k-1}\alpha_j^{1/3} < (18 + 10 + 357)\tilde{\varepsilon}^{-2/3} = 385\,\tilde{\varepsilon}^{-2/3} \le 550\,\tilde{\varepsilon}^{-2/3}$, and Jensen's inequality on $\max(\alpha_j,1)^{1/3} \le 1 + \alpha_j^{1/3}$ completes the lemma.
 \end{proof}
 
 \begin{intuitionbox}
@@ -983,7 +995,7 @@ Re-running \texttt{python3 run\_all.py} checks all 8 test suites in under $0.1$\
 Every proof in Sections~\ref{sec:Fpp}--\ref{sec:frontier} relies exclusively on elementary linear algebra, the Chebyshev, Gershgorin, and Weyl bounds derived inline, and Holden~\cite{holden2026} for the baseline boundary regimes ($n=1$, $K \le 2$, $\varepsilon \ge M(K)$, and breakdown lower bounds $\log_2(nK/\varepsilon) - 5$). No external backward-error black boxes (\texttt{minberr}, Greenbaum, Paige, or Chen) are invoked.
 
 \medskip
-\noindent\textbf{Acknowledgments.} The author acknowledges AI assistance in symbolic algebra exploration, LaTeX typesetting, and independent adversarial verification of intermediate inequalities; all mathematical statements and exact rational verification scripts were reviewed and audited for full self-contained rigor.
+\noindent\textbf{Acknowledgments.} The author acknowledges AI assistance in symbolic algebra exploration, LaTeX typesetting, and independent adversarial verification of intermediate inequalities; all mathematical statements and exact rational verification scripts were reviewed and audited for full self-contained rigor. Alex Townsend identified a gap in an earlier dyadic-$\tilde{q}$ bucket step in Lemma~\ref{lem:L13} and provided the simplified $\tilde{p}$-bucket H\"older estimate used in its proof.
 
 \begin{thebibliography}{9}
 \bibitem{ie20}
