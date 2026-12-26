@@ -1,58 +1,45 @@
-# Closing the Precision Phase Transition of Conjugate Gradients (IE-20)
+# Ghostbusters of the Krylov Cliff
 
-**Author:** Nima Sahraneshinsamani  
-**Full Monograph (57 pages, PDF):** [https://doi.org/10.5281/zenodo.25657909](https://doi.org/10.5281/zenodo.25657909)  
-**Companion Lean 4 Verification (Core Engines):** `lean-ie20/` (Mathlib `v4.35.0`, zero `sorry`, standard axioms only)
+**The precision transition of conjugate gradients**
 
----
+Nima Sahraneshinsamani · 26 December 2026
 
-## Executive Summary
+[Read the paper](ghostbusters-of-the-krylov-cliff.pdf) · [LaTeX](ghostbusters-of-the-krylov-cliff.tex) · [Finite checks](verification/README.md) · [Lean companion](lean-ie20/README.md)
 
-Open Problem **IE-20** asks for the worst-case IEEE floating-point bit-precision $P_{\mathrm{CG}}(n, K, \varepsilon)$ required for $n$-step Hestenes–Stiefel Conjugate Gradients on $n \times n$ SPD systems ($\kappa_2(A) \le K$) to attain backward error $\eta(x_j) \le \varepsilon$ for some $0 \le j \le n$.
+How many significand bits suffice for classical conjugate gradients to reach a prescribed true backward error by step $n$? This paper proposes a constant-factor classification for [IE-20](https://github.com/ajt60gaibb/OpenProblemsInNLA/blob/main/linear-systems-and-elimination/IE-20/README.md). Independent review of the full classification is pending.
 
-Our 57-page monograph (*Ghostbusters of the Krylov Cliff*, [DOI: 10.5281/zenodo.25657909](https://doi.org/10.5281/zenodo.25657909)) characterizes $P_{\mathrm{CG}}(n, K, \varepsilon)$ across the full $(n, K, \varepsilon)$ phase diagram around the exact-arithmetic worst-case curve $E_n(K)$ (with log-slack $s := \ln(E_n(K)/\varepsilon)$ and $L := \log_2(n K / \varepsilon)$):
+## Scope of the result
 
-1. **Pre-boundary shoulder ($s > 0$, $K \asymp n^2$):**
-   - **Matching lower bound (via explicit witness `W2*`, Theorem $\Delta_{\mathrm{edge}}$, and Rounding Lemma R):**
-     $$P_{\mathrm{CG}}(n, K, \varepsilon) \ge c\, n \sqrt{(s - C/n)_+} - C \ln n,$$
-     eliminating the previous $0.9/\sqrt{n}$ dead zone down to $O(1)$ steps of the critical cliff $s = 0$.
-   - **Upper bound (via $B^*$-decoupling and exact chain convexity):**
-     $$P_{\mathrm{CG}}(n, K, \varepsilon) \le C\bigl(L + n\sqrt{s_+ \ln n} + n^{2/3}\bigr).$$
-2. **Post-boundary regime ($s < 0$) and the Krylov Cliff:**
-   - **Sharp phase transition:** Below the cliff ($s \le -c/L$), $P_{\mathrm{CG}}(n, K, \varepsilon) = \Theta(L)$ (logarithmic precision suffices); above the cliff, precision jumps linearly in $n\sqrt{s}$.
-   - **Localized ghost immunity (Theorem $\Sigma_{\mathrm{bin}}$):** Using the Binomial-Sieve passband polynomial, localized spectral perturbations above $\sigma = (cp)^2/K$ are filtered exponentially in filter degree $r$ with $\ell^1$ coefficient budget $\le 3^r$.
-3. **Explicit large-$K$ linear lower bound ($K \ge 2n^2$):**
-   - Finite-dimension exact rational certificate proving $P_{\mathrm{CG}}(n, K, \varepsilon) > \lfloor (n-1)/512 \rfloor$ for all $n \ge 2^{19}+1$ (and matching scaling across all $n \ge 2$ via the logarithmic floor).
-4. **Honest remaining open questions:**
-   - Removing the $\sqrt{\ln n}$ factor from the upper shoulder (Target 2 / Constant Lemma P `(L0)`),
-   - Upgrading transfer loss from $p^{-1}$ / $p^{-3/2}$ to one-step resolution $O(1/n)$ to close the thin $O(1/L)$ post-boundary strip and $n^{2/3}$ floor (Target 1 / `D60`),
-   - The $O(1/n)$ sub-step critical strip $|s| \lesssim C/n$.
+The input is stored exactly at the tested precision. Each scalar operation admits an arbitrary bounded relative error. Products and additions are separate. Success is measured with the true residual over steps $0,\ldots,n$.
 
----
+For $n\ge 2$ let $L=\log_2(nK/\varepsilon)$, $\nu=n/\sqrt K$, and $\sigma=\ln(E_{n+1}(K)/\varepsilon)$. The index $n+1$ includes the final tested iterate. Put $\sigma_+=\max(\sigma,0)$, using zero if the exact horizon value vanishes.
 
-## Machine-Checked Lean 4 Companion (`lean-ie20/`)
+In the transition band $m_*/15<n<3m_*$ or when $|\sigma|\le1$, the proposed order is
 
-To provide an independently auditable formal anchor for the key algebraic and spectral identities introduced in the monograph, `lean-ie20/` formalizes six core theorems in Lean 4 (`v4.35.0`, Mathlib only, zero `sorry`, axioms restricted strictly to `[propext, Classical.choice, Quot.sound]`):
+$$
+P_{\rm CG}\asymp L+n\min\left\{1,\sqrt{\frac{\sigma_+}{1+\nu}}\right\}.
+$$
 
-- `IE20.binomial_sieve_defect_pow4` & `IE20.binomial_sieve_defect_rpow` — Passband defect bounds for Theorem $\Sigma_{\mathrm{bin}}$.
-- `IE20.binomial_sieve_l1_bound` — $\ell^1$ coefficient bound $\sum_{j=\lceil r/4 \rceil}^r \binom{r}{j} 2^j \le 3^r$.
-- `IE20.doob_dirichlet_identity` & `IE20.doob_sturm_liouville_telescope` — Ground-state Doob Dirichlet form and Sturm–Liouville telescoping identities for Theorem $\Delta_{\mathrm{edge}}$.
-- `IE20.xae_split_second_derivative` — Exact discrete second-derivative identity for Construction `X-Æ-Split`.
+**Scope correction.** The short expression in the [earlier summary table](https://github.com/snima/ie20-cg-precision/blob/ef658eb5d40831def75ba4db8dcb1fb94f05c170/ghostbusters-of-the-krylov-cliff.tex#L154) cannot apply to all parameters. At $K=n^3$ and $\varepsilon=n^{-2}$ it gives at most order $n$, while the established outer result gives order $n\log n$. Theorem 1.1 states the global expression with the extra term. Section 10 gives the calculation. The scalar case is separate.
 
-All proofs pass `lake build`, `python3 scripts/check_boundary.py`, and `bash scripts/negative_control.sh`.
+## The Krylov Field Guide
 
----
+| Field name | Paper location | Topic |
+| --- | --- | --- |
+| Gecko | Proposition 3.1 | Balance at contact |
+| Nautilus | Proposition 4.1 | Geometric growth along the chain |
+| Moth | Section 5 | Two localized modes |
+| Beaver | Section 8 | Terminal length control |
+| Bat | Section 9 | Filtered resolvent row |
 
-## Citation
+Proposition 4.2 and Remark 4.3 treat the leading spectral subspace and a uniform-path comparison. Lemma 6.1 gives an exact identity with explicit defects.
 
-```bibtex
-@article{Sahraneshinsamani2026GhostbustersIE20,
-  author  = {Nima Sahraneshinsamani},
-  title   = {Ghostbusters of the Krylov Cliff: Closing the Precision Phase Transition of Conjugate Gradients (IE-20)},
-  year    = {2026},
-  month   = dec,
-  publisher = {Zenodo},
-  doi     = {10.5281/zenodo.25657909},
-  url     = {https://doi.org/10.5281/zenodo.25657909}
-}
-```
+## Reading and citation
+
+The first eleven sections contain the main paper. The appendices preserve auxiliary bounds and numerical observations. The six [Lean statements](lean-ie20/Challenge.lean) cover selected identities only. The full classification has no end-to-end formal verification.
+
+- [Current manuscript](ghostbusters-of-the-krylov-cliff.pdf) and [source](ghostbusters-of-the-krylov-cliff.tex). Compile the source with pdfLaTeX until references stabilize, keeping the plates and figures directories beside it.
+- [Earlier Zenodo deposit](https://doi.org/10.5281/zenodo.25657909). This link identifies the earlier deposit. Cite the specific file or record consulted.
+- [Outer bounds](https://github.com/snima/ie20-cg-precision/tree/a4be887f5d60b900344d646b6b7996ab4efcb197) used in Section 1.
+
+The older plotting programs and numerical experiments are retained for readers of earlier work. The figures embedded in the current paper are the ones referenced by its LaTeX source.
